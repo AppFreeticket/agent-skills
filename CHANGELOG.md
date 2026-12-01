@@ -24,7 +24,7 @@ file is for.
 
 ### Added
 - Codex compatibility manifest and portable OpenAI listing metadata for the
-  remote-MCP plugin, aligned with version 0.3.0 and the existing Claude manifest.
+  remote-MCP plugin, aligned with version 0.3.1 and the existing Claude manifest.
 - Validation of OpenAI presentation, starter prompts, component paths and
   cross-manifest identity. Missing listing assets are reported before submission.
 
