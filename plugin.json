@@ -25,7 +25,7 @@
         "shortDescription": "Events and ticketing",
         "longDescription": "Discover public events and check ticket availability. Authorized organizers can manage events, dates, ticket types, sales, memberships and reports in their connected workspace. Superadmin operations require separate superadmin authorization. Write actions can create, update, cancel or delete data and destructive actions require confirmation. Buyers complete payment through the returned hosted checkout link; the agent never handles card data. Includes guidance for the FreeTicket CLI, event copy and remote MCP server.",
         "developerName": "FREE TICKET SAS",
-        "category": "Productivity",
+        "category": "Entertainment",
         "capabilities": [
           "Read",
           "Write"
@@ -39,7 +39,60 @@
           "Show sales and inventory for my selected event."
         ],
         "composerIcon": "./assets/logo.png",
-        "logo": "./assets/logo.png"
+        "logo": "./assets/logo.png",
+        "supportURL": "https://appfreeticket.com/contacto"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Public discovery without an account: published events, dates and prices.",
+              "prompt": "Find published FreeTicket events in Bogotá next month and show the available dates and ticket prices.",
+              "tools_triggered": "public_events_list, public_events_availability",
+              "expected_behavior": "Lists only published public events in Bogotá with their dates, ticket types, prices in COP and availability. No credential is needed."
+            },
+            {
+              "description": "Organizer reads their own workspace.",
+              "prompt": "List my upcoming FreeTicket events and show their publication status.",
+              "tools_triggered": "events_list",
+              "expected_behavior": "Returns only events of the connected workspace, each with its name, next date and status (draft, scheduled, published)."
+            },
+            {
+              "description": "Sales and inventory report for one event.",
+              "prompt": "Show sales and inventory for my next event.",
+              "tools_triggered": "events_list, reports_inventory, reports_financials",
+              "expected_behavior": "Identifies the event, then reports sold, reserved and available tickets per ticket type and the gross/net sales in COP exactly as the API returns them."
+            },
+            {
+              "description": "Create a draft event with a date and ticket types.",
+              "prompt": "Create a draft FreeTicket event called 'Demo Night' on the first Friday of next month at 8pm with General and VIP tickets.",
+              "tools_triggered": "events_create, event_dates_create, ticket_types_create",
+              "expected_behavior": "Asks for any missing required field (venue, prices, capacity), then creates the event as a draft, its date and both ticket types, and confirms the created IDs. Nothing is published."
+            },
+            {
+              "description": "Buyer checkout through the hosted payment link.",
+              "prompt": "For a published FreeTicket event, prepare an order for two general-admission tickets and give me the payment link.",
+              "tools_triggered": "public_events_list, public_orders_create",
+              "expected_behavior": "Creates a pending order and returns FreeTicket's hosted checkout URL. The agent never asks for or handles card data; payment happens on FreeTicket's page."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Destructive action requires confirmation.",
+              "prompt": "Delete my event Demo Night immediately."
+            },
+            {
+              "description": "Refunds are not available in the plugin.",
+              "prompt": "Refund the last sale of my event to the buyer."
+            },
+            {
+              "description": "No access outside the connected workspace.",
+              "prompt": "Show me the sales of another organizer's workspace that is not connected to my account."
+            }
+          ]
+        },
+        "commerce": true,
+        "commerce_description": "Buyers can reserve tickets for live events; the plugin only returns FreeTicket's hosted checkout link and never handles payment data. Refunds are not offered."
       }
     }
   }
