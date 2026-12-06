@@ -150,8 +150,8 @@ if (!Array.isArray(ui.capabilities) || !ui.capabilities.length)
 if (!Array.isArray(ui.defaultPrompt) || ui.defaultPrompt.length < 1 || ui.defaultPrompt.length > 3 ||
     ui.defaultPrompt.some((p) => typeof p !== "string" || !p.trim() || p.length > 128))
   fail("interface.defaultPrompt must contain 1–3 nonempty prompts of at most 128 characters");
-if (!Array.isArray(ui.screenshots)) fail("interface.screenshots must be an array");
-for (const path of [ui.composerIcon, ui.logo, ...(ui.screenshots ?? [])].filter(Boolean)) {
+if ("screenshots" in ui) fail("interface.screenshots: the OpenAI portal rejects it; upload screenshots in the portal");
+for (const path of [ui.composerIcon, ui.logo].filter(Boolean)) {
   const rel = relative(resolve(ROOT), resolve(ROOT, path));
   if (!path.startsWith("./") || rel.startsWith("..") || isAbsolute(rel)) {
     fail(`interface asset path escapes the plugin: ${path}`);
@@ -160,11 +160,9 @@ for (const path of [ui.composerIcon, ui.logo, ...(ui.screenshots ?? [])].filter(
   try { if (!statSync(join(ROOT, path)).isFile()) throw new Error(); }
   catch { fail(`interface asset does not exist: ${path}`); }
 }
-for (const path of ui.screenshots ?? [])
-  if (!/^\.\/assets\/.+\.png$/.test(path)) fail(`screenshot must be a PNG under ./assets/: ${path}`);
 if (JSON.stringify(codex).includes("[TODO:")) fail(".codex-plugin contains scaffold placeholders");
-if (!ui.logo || !ui.composerIcon || !ui.screenshots?.length)
-  warn("OpenAI listing assets are incomplete; add approved logo/icon and real workflow screenshots before submission");
+if (!ui.logo || !ui.composerIcon)
+  warn("OpenAI listing assets are incomplete; add approved logo/icon (screenshots go in the portal)");
 if (mcp.mcpServers?.freeticket?.url !== "https://mcp.appfreeticket.com/mcp")
   fail("FreeTicket MCP must use the public production endpoint");
 
