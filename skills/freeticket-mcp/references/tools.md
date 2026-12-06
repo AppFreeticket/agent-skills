@@ -84,12 +84,10 @@ The agent never touches payment data: hand the human the `checkoutUrl`.
 | ▣ `plans_list` | `limit? cursor? workspace?` |
 | `plans_get` | `id` |
 | `plans_subscribers` | `id` |
-| `plans_create` | `name description? price currency billingCycle benefitPresale benefitFreeTicket benefitDiscount benefitExclusiveContent benefitMerch isActive sortOrder?` |
-| `plans_update` | `id` + any of the above |
 | ⚠ `plans_delete` | `id` |
 | ⚠ `subscriptions_cancel` | `id` |
 
-`billingCycle`: `MONTHLY\|QUARTERLY\|ANNUAL\|LIFETIME`.
+Creating and editing plans is not available through the MCP: do it in the FreeTicket dashboard or with the CLI (`ft plans create|update`).
 
 ### Commercial
 
