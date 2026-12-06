@@ -21,9 +21,9 @@
   "mcpServers": "./mcp.json",
   "interface": {
     "displayName": "FreeTicket",
-    "shortDescription": "Manage events, ticket sales and reports with FreeTicket.",
-    "longDescription": "Discover public events and check ticket availability. Authorized organizers can manage events, dates, ticket types, sales, memberships and reports in their connected workspace. Superadmin operations require separate superadmin authorization. Write actions can create, update, cancel, refund or delete data and destructive actions require confirmation. Buyers complete payment through the returned hosted checkout link; the agent never handles card data. Includes guidance for the FreeTicket CLI, event copy and remote MCP server.",
-    "developerName": "FreeTicket",
+    "shortDescription": "Events and ticketing",
+    "longDescription": "Discover public events and check ticket availability. Authorized organizers can manage events, dates, ticket types, sales, memberships and reports in their connected workspace. Superadmin operations require separate superadmin authorization. Write actions can create, update, cancel or delete data and destructive actions require confirmation. Buyers complete payment through the returned hosted checkout link; the agent never handles card data. Includes guidance for the FreeTicket CLI, event copy and remote MCP server.",
+    "developerName": "FREE TICKET SAS",
     "category": "Productivity",
     "capabilities": [
       "Read",
@@ -36,6 +36,8 @@
       "Find public events and available tickets.",
       "Create a draft event with one date and ticket types.",
       "Show sales and inventory for my selected event."
-    ]
+    ],
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
   }
 }
