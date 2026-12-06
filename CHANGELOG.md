@@ -9,12 +9,24 @@ file is for.
 
 ## [Unreleased]
 
+### Removed
+- Refunds are no longer taught by the plugin, after OpenAI's plugin review
+  (5.1-5.2) rejected them: `freeticket-mcp` drops `sales_refund` (the MCP no
+  longer exposes it) and `freeticket-cli` drops `ft sales refund`. Both
+  skills send the human to the FreeTicket dashboard. Plugin 0.3.1.
+
 ### Changed
 - **`freeticket-cli`**: `ft staff delete` documents the target-role ceiling of
   API 1.43.0 — `403 TARGET_ROLE_FORBIDDEN` (was `403 FORBIDDEN`) when a
   non-SUPER_ADMIN targets a platform admin or an owner/admin of the owning
   organization, and `409 TARGET_IS_ORG_ADMIN` when a SUPER_ADMIN targets an
   owner/admin of the owning organization.
+
+### Added
+- Codex compatibility manifest and portable OpenAI listing metadata for the
+  remote-MCP plugin, aligned with version 0.3.1 and the existing Claude manifest.
+- Validation of OpenAI presentation, starter prompts, component paths and
+  cross-manifest identity. Missing listing assets are reported before submission.
 
 ## [0.3.0] - 2026-10-20
 
