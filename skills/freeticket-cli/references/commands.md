@@ -107,6 +107,14 @@ the Liquidaciones dashboard. `--past` narrows to functions that already happened
 
 Any list also accepts `--csv` (CSV on stdout, columns = the table columns).
 
+`ft raffles get <slug>` (enterprise service key, Legend plan) returns the form a
+landing renders: `kind` (`raffle` draws a winner, `form` only collects
+responses), `status` (`open`/`closed`), `closesAt`, `fields` in form order
+(`select`/`radio`/`checkboxes` carry `options`; answers use the option `id`) and
+`consents`. Entries and the winner are never exposed. Signing someone up
+(`POST /raffles/{slug}/entries`) records that person's own consent: only through
+`ft api`, and only with the person's explicit answers.
+
 ## Writes
 
 Mutations take a JSON body via `--data` (inline `'{"k":1}'` or `@file.json`).
@@ -164,15 +172,20 @@ role. Use it with `--key ft_live_…` or `FT_API_KEY`.
 
 A **second contract**, not `/api/v1`. It is **cross-tenant** (not workspace-scoped)
 and uses a different auth: a **SUPER_ADMIN better-auth session**, not an API key.
-Save it once with `ft admin login` (MVP — a revocable service token replaces
-this, see free-admin#157):
+The browser session is needed **once**, to mint a revocable platform token
+(PAT); from then on operate with the token:
 
 ```bash
-# copy the `better-auth.session_token` cookie from an authenticated admin browser session
+# 1. once: copy the `better-auth.session_token` cookie from an authenticated admin browser session
 ft admin login --session <better-auth.session_token>   # validates vs /api/admin/me, stores 0600
+# 2. mint a PAT (plaintext shown once) and use it from here on — no browser, fit for CI
+ft admin tokens create --data '{"name":"ci"}'
+export FT_ADMIN_TOKEN=<token>                          # sent as Authorization: Bearer, ahead of the cookie
 ```
 
-`FT_ADMIN_SESSION` still works for CI/headless.
+`FT_ADMIN_TOKEN` wins over a stored session; `FT_ADMIN_SESSION` still works.
+Revoke a token with `ft admin tokens revoke <id>`. Minting the first token stays a
+human step on purpose (free-admin#673).
 
 | Command | Own flags | Role |
 |---|---|---|
@@ -203,6 +216,25 @@ ft admin login --session <better-auth.session_token>   # validates vs /api/admin
 Without an admin session (`ft admin login` or `FT_ADMIN_SESSION`) the command
 fails fast with a clear message. A missing/expired session returns `401`; a
 non-SUPER_ADMIN session returns `403`. Admin lists also accept `--csv`.
+
+## Raw access (`ft api …`)
+
+Every operation of the B2B contract, with or without a dedicated command. One
+request, one workspace (the pinned one, or `--workspace <id>`), the stored
+credential of exactly one account (`--account <name>` when several are stored).
+
+| Command | Description |
+|---|---|
+| `ft api --list [filter]` | The contract's operations (`method`, `path`, `operationId`), filtered by any word in them; `--json` for scripts. The footer names the contract version. |
+| `ft api <method> <path>` | Calls the operation. `<path>` is the one under `/api/v1` (a leading `/api/v1` is dropped; `?a=b` in the path is kept). Refused before sending if the contract has no such route, naming the methods the path accepts when only the method is wrong. |
+| `-q, --query <name=value>` | Query parameter, repeatable. |
+| `-H, --header <name:value>` | Extra header, repeatable: `Idempotency-Key`, `X-Customer-Session`, `X-Purchase-Session`. |
+| `-d, --data <json\|@file>` | JSON body. |
+| `--yes` | Skip the confirmation every non-GET asks for (without a TTY the command refuses instead). |
+
+Output is the response body as JSON (text bodies such as CSV exports as-is); a
+302 to a signed download prints `{ "url": … }`. An API error exits 1 with its
+`code`, like every other command.
 
 ## Global flags
 

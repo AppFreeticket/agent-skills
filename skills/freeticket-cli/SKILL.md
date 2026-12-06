@@ -39,8 +39,8 @@ npm install -g @freeticket/cli@latest && ft whoami
 > the CLI is installed globally. Pinning `@latest` matters: a user on an older
 > version (e.g. before the device-flow login) breaks otherwise.
 >
-> This skill documents **`ft` ≥ 0.11.1** (skill revision 2026-10-20, contract
-> B2B 1.20.0 / admin 1.5.1). A
+> This skill documents **`ft` ≥ 0.16.0** (skill revision 2026-12-06, contract
+> B2B 1.63.0 / admin 1.9.0). A
 > globally-installed `ft` that's behind prints an `⚠ Update available` line on
 > *stderr* (checked at most once a day); when you see it, tell the user to run
 > `npm i -g @freeticket/cli@latest`. `npx …@latest` always runs the newest. The
@@ -163,6 +163,8 @@ read) and pass `--account <name>`. **Never guess the account on a mutation.**
 | `ft api-keys create\|list\|revoke` | Headless service credentials — plaintext shown once on `create` (`--scope read\|write`) | VIEWER |
 | `ft reports reconciliation` | CFO: cross-check Mercado Pago ↔ sale ↔ Siigo invoice (`--from` `--to`, `--match`, `--provider`) | ADMIN |
 | `ft reports export buyers\|attendees\|subscribers\|reconciliation` | Export to CSV (buyers/attendees take `--event` `--event-date` `--from` `--to` `--status`) | ADMIN |
+| `ft raffles get <slug>` | Raffle or sign-up form definition of an enterprise landing: `kind` (`raffle`\|`form`), `status`, `fields` (choice fields carry `options`), `consents` | service key |
+| `ft api <method> <path>` · `ft api --list [filter]` | **Any** operation of the B2B contract, including the ~150 without a command above. The route is validated against the contract before sending; `-q name=value`, `-H 'Name: value'`, `-d <json\|@file>`; every write asks first (`--yes` in scripts). Prints the JSON body | depends on the operation |
 
 Common flags on all: `--json` (raw output for `jq`), `--workspace <id>` (only
 that workspace), `--account <name>` (only that stored account). Lists also take `--limit <n>` (1–100, default 20),
@@ -171,6 +173,14 @@ that workspace), `--account <name>` (only that stored account). Lists also take 
 confirmation unless `--yes`: every `delete`, `events cancel`, `api-keys revoke`,
 and `ft admin workspaces suspend|plan|delete`, `admin tokens revoke`,
 `admin impersonate`.
+
+**No command for it? Use `ft api`.** Find the operation with
+`ft api --list <word>` (e.g. `ft api --list lineup`), then call it:
+`ft api GET /events/<id>/artists`, `ft api POST /presale-windows -d @window.json`.
+The path is the one under `/api/v1` in the contract; ids go in the path, filters
+in `-q`. A route that is not in the contract is refused before anything is sent.
+Prefer a dedicated command when one exists: it pages, tabulates and fans out
+across workspaces; `ft api` makes exactly one request to one workspace.
 
 **Confirmation and exit codes.** A refused confirmation exits **1**, and without
 a TTY a destructive command fails immediately instead of prompting — so

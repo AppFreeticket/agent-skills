@@ -9,6 +9,27 @@ file is for.
 
 ## [Unreleased]
 
+### Changed
+- **`freeticket-mcp`**: `references/tools.md` regenerated from the server's tool
+  registry for `@freeticket/mcp` 0.25.0 — 250 tools (was 117 at 0.15.0),
+  contracts B2B 1.63.0 · superadmin 1.9.0 · public 0.11.1, with the buyer,
+  buyer-community and superadmin layers, and the full "not exposed, on
+  purpose" list (refunds, digital goods, buyer consents such as
+  `POST /raffles/{slug}/entries`). The `sales_create` note now says the API
+  accepts `Idempotency-Key` but the tool does not send it yet. SKILL.md counts
+  and layers follow.
+- **`freeticket-cli`**: documents `ft` ≥ 0.16.0 against B2B 1.63.0 / admin
+  1.9.0: `ft api <method> <path>` (raw access to every contract operation,
+  validated against the contract, writes confirmed) and `ft raffles get`.
+
+### Fixed
+- **`freeticket-mcp`**: the multi-workspace rule matches the server — without a
+  pin, reads cover every reachable workspace; reports take `workspace` too; and
+  `verbose: true` is documented for trimmed rows such as `events_list` (#16).
+- **`freeticket-cli`**: the admin auth passage no longer calls the browser
+  session an MVP: it is used once to mint a PAT with `ft admin tokens create`,
+  then `FT_ADMIN_TOKEN` (#22).
+
 ### Removed
 - Refunds are no longer taught by the plugin, after OpenAI's plugin review
   (5.1-5.2) rejected them: `freeticket-mcp` drops `sales_refund` (the MCP no

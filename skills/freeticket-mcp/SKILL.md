@@ -1,18 +1,22 @@
 ---
 name: freeticket-mcp
-description: Connect to and operate the official FreeTicket MCP server (`@freeticket/mcp`) — the same B2B domain the `ft` CLI exposes, but as MCP tools for any MCP client. Covers the three credential layers (anonymous B2C `public_*`, workspace B2B, superadmin `admin_*`), local stdio setup, remote HTTP connectors on claude.ai via the embedded OAuth 2.1 server, the full tool inventory (117 tools: workspace B2B, members area, content, settlements, superadmin and public catalogue), and the MCP Apps view that renders lists and reports as tables and KPI tiles inside the host. Use it when the user wants to add FreeTicket to Claude Desktop / claude.ai / Cursor, is already calling `freeticket` MCP tools and needs to know which one to pick, is debugging why tools are missing or a connector won't authorize, or is deciding between the MCP server and the `ft` CLI for a task.
+description: Connect to and operate the official FreeTicket MCP server (`@freeticket/mcp`) — the same B2B domain the `ft` CLI exposes, but as MCP tools for any MCP client. Covers the three credential layers (anonymous B2C `public_*`, workspace B2B, superadmin `admin_*`), local stdio setup, remote HTTP connectors on claude.ai via the embedded OAuth 2.1 server, the full tool inventory (250 tools: workspace B2B, members area, buyer community, content, settlements, merch, raffles, superadmin and public catalogue), and the MCP Apps view that renders lists and reports as tables and KPI tiles inside the host. Use it when the user wants to add FreeTicket to Claude Desktop / claude.ai / Cursor, is already calling `freeticket` MCP tools and needs to know which one to pick, is debugging why tools are missing or a connector won't authorize, or is deciding between the MCP server and the `ft` CLI for a task.
 ---
 
 # FreeTicket MCP server (`@freeticket/mcp`)
 
 The official MCP server for FreeTicket. It exposes the **same OpenAPI contract**
 the `ft` CLI consumes — one tool per contract operation, generated from the spec,
-never hand-written. If the API can do it, there is a tool; if there is no tool,
-the API cannot do it yet.
+never hand-written. If the API can do it, there is a tool — unless the operation
+is left out on purpose (refunds, selling digital goods, minting credentials,
+browser-only checkout steps, consents that belong to the buyer; the list and the
+reasons are at the end of [`references/tools.md`](references/tools.md)). If it is
+in neither place, the API cannot do it yet.
 
-**117 tools** across three contracts: B2B `/api/v1` (88), superadmin
-`/api/admin` (23), public B2C `/api/public` (6). Contracts at `1.20.0` / `1.5.1` /
-`0.9.1` (server `0.15.0`) — the same surface the website operates on: events and sales, the
+**250 tools** across three contracts: B2B `/api/v1` (173 for the workspace, 20
+for the buyer, 17 for the buyer community), superadmin `/api/admin` (34), public
+B2C `/api/public` (6). Contracts at `1.63.0` / `1.9.0` / `0.11.1` (server
+`0.25.0`) — the same surface the website operates on: events and sales, the
 **members area** (memberships, profile, own tickets), **content** (videos, feed,
 live streams), and **settlement receipts**. Full inventory with signatures:
 [`references/tools.md`](references/tools.md).
@@ -92,9 +96,10 @@ is not a bug — it is a missing credential.**
 | Layer | Requires | Tools |
 |---|---|---|
 | Public B2C | nothing | `public_*` (6) — always registered |
-| B2B workspace | API key / `ft login` session | events, sales, tickets, plans, venues, staff, reports, settlements, content, `workspaces_create` (88, incl. members area) |
-| Members area | enterprise key **+** buyer session (`X-Customer-Session`) | `customer_*` — speak for a buyer, not for the workspace |
-| Superadmin | `FT_ADMIN_SESSION` | `admin_*` (23) — cross-tenant |
+| B2B workspace | API key / `ft login` session | events, sales, tickets, plans, venues, staff, reports, settlements, content, merch, raffles, site, `workspaces_create` (173) |
+| Members area | buyer session (`X-Customer-Session` / `FT_CUSTOMER_SESSION`) | `customer_*` (20) — speak for a buyer, not for the workspace |
+| Buyer community | enterprise key **+** buyer session | `customer_community_*`, `customer_live_chat*` (17) |
+| Superadmin | `FT_ADMIN_SESSION`, stdio only | `admin_*` (34) — cross-tenant; never on the hosted server |
 
 If the user asks for something and the tool isn't there, check the layer before
 anything else: no `events_list` means no API key; no `admin_users` means no
@@ -124,11 +129,22 @@ connector consent page.
 `checkoutUrl`. Hand the user the link. Never ask for card data, and never claim
 an order is paid until `public_orders_get` says so.
 
-**Multi-workspace reads.** Every B2B list tool takes an optional `workspace`
-argument: `"all"` aggregates every workspace the session can reach, or pass an
-array of ids. Each row comes back tagged with `workspaceId`/`workspaceName`.
-Omit it for the active workspace alone. Writes have no global mode — a mutation
-is always explicitly scoped to one workspace.
+**Multi-workspace reads.** Without a pinned workspace (`X-Workspace-Id`,
+`FT_WORKSPACE_ID` or the consent form's workspace field), a B2B read with no
+`workspace` argument covers **every workspace the session can reach**, and each
+row comes back tagged with `workspaceId`/`workspaceName`. `workspace` narrows it:
+`"all"`, an array of ids, or a single id — one workspace is what deep pagination
+needs. This covers the list tools and the row-shaped reports
+(`reports_by_event`, `reports_timeseries`, `reports_inventory`,
+`reports_financials`, `reconciliation`); `reports_summary` reports on one
+workspace. The set always comes from `whoami`, never from ids you invent. Writes
+have no global mode — a mutation lands on one workspace, the session's active
+one.
+
+**Trimmed rows.** `events_list`, `sales_list`, `sales_tickets`, `sales_attempts`
+and the buyer/attendee exports return a trimmed view by default; pass
+`verbose: true` for the full row (e.g. an event's `description` and image URLs)
+before concluding that a field is empty.
 
 **Permissions are per workspace, and the backend enforces them.** `whoami`
 returns, for every workspace, the **effective role** and the enabled `sections`
