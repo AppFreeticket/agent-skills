@@ -12,6 +12,8 @@ Drive the `ft` CLI, read and mutate real account data, and write/audit events in
 FreeTicket's brand voice. Installable with [`npx skills`](https://skills.sh) for
 Claude Code, Cursor, and any agent that reads markdown skills.
 
+**[Documentation](https://docs.appfreeticket.com/mcp/skills)** · [Event ticketing API](https://docs.appfreeticket.com/guides) · [MCP server](https://docs.appfreeticket.com/mcp)
+
 </div>
 
 ---
