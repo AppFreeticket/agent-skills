@@ -58,12 +58,12 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | `content_lives_chat` | `id` | Chat history of a live stream that is on air or already ended, oldest to newest; `truncated: true` when the oldest messages were cut (GET /content/lives/{id}/chat). |
 | `content_playback_token` | `kind id` | Signed token to play a video (1 h) |
 | `content_posts_create` | `type? content? imageUrl? title? subtitle? slug? body? locked? eventId? publishedAt?` | Publishes a community post (POST /content/posts). |
-| `content_posts_update` | `id type? content? imageUrl? locked? eventId? channelId? publishedAt? title? subtitle? body? slug?` | Updates a community post or article; absent fields are left untouched and `null` clears a nullable one (PATCH /content/posts/{id}). |
+| ⚠ `content_posts_update` | `id type? content? imageUrl? locked? eventId? channelId? publishedAt? title? subtitle? body? slug?` | Updates a community post or article; absent fields are left untouched and `null` clears a nullable one (PATCH /content/posts/{id}). |
 | ⚠ `content_posts_delete` | `id` | Soft-deletes a community post (organization post, article or member post): unpins it, redacts the notifications that pointed to it and removes it from the feed at once (DELETE /content/posts/{id}). |
 | `content_posts_pin` | `id pinned` | Pins or unpins a community post (PUT /content/posts/{id}/pin). |
 | ⚠ `content_comments_delete` | `id` | Soft-deletes a community comment and, if it is top-level, all its live replies (DELETE /content/comments/{id}). |
 | `content_channels_create` | `kind name description? city? whoCanPost? requiresApproval?` | Creates a CITY or CUSTOM community channel, appended at the end (POST /content/channels). |
-| `content_channels_update` | `id name? description? city? whoCanPost? requiresApproval?` | Updates a community channel; absent fields are left untouched and `null` clears `description`/`city` (PATCH /content/channels/{id}). |
+| ⚠ `content_channels_update` | `id name? description? city? whoCanPost? requiresApproval?` | Updates a community channel; absent fields are left untouched and `null` clears `description`/`city` (PATCH /content/channels/{id}). |
 | `content_channels_reorder` | `orderedIds` | Reorders the community channels (PUT /content/channels/order). |
 | ⚠ `content_channels_archive` | `id` | Archives a community channel: its tab disappears and staff can no longer post to it; its posts stay visible under All (POST /content/channels/{id}/archive). |
 | `content_comments_hide` | `id` | Hides a community comment and resolves its open reports as HIDDEN (POST /content/moderation/comments/{id}/hide). |
@@ -75,21 +75,21 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ⚠ `content_members_ban` | `id commentId reason? hideAllComments?` | Bans a member from the community: they can no longer post, comment or RSVP; their RSVPs to upcoming meetups are cancelled, the comment (or all of them with `hideAllComments`) |
 | `content_members_unban` | `id` | Lifts a member's community ban, leaving an audit entry (DELETE /content/members/{id}/ban). |
 | `content_meetups_create` | `title format startsAt description? endsAt? city? locationName? locationDetail? onlineUrl? capacity? requiresApproval?` | Creates a community meetup as DRAFT (POST /content/meetups); publish it with `content_meetups_publish`. |
-| `content_meetups_update` | `id title? format? startsAt? description? endsAt? city? locationName? locationDetail? onlineUrl? capacity? requiresApproval?` | Updates a community meetup; absent fields keep their value and an empty string clears an optional text (PATCH /content/meetups/{id}). |
+| ⚠ `content_meetups_update` | `id title? format? startsAt? description? endsAt? city? locationName? locationDetail? onlineUrl? capacity? requiresApproval?` | Updates a community meetup; absent fields keep their value and an empty string clears an optional text (PATCH /content/meetups/{id}). |
 | `content_meetups_publish` | `id` | Publishes a draft meetup: it becomes visible to members and a notification (inbox and email) |
 | ⚠ `content_meetups_cancel` | `id` | Cancels a meetup (draft or published); CANCELLED is terminal — it cannot be edited or published again. |
 | `content_meetups_rsvp_review` | `id rsvpId decision` | Approves or rejects an RSVP request of a meetup with `requiresApproval`; the member gets an email with the decision (PATCH /content/meetups/{id}/rsvps/{rsvpId}). |
 | `content_meetups_attendance` | `id rsvpId attended` | Marks or unmarks a confirmed (GOING) |
-| `content_videos_update` | `id title? description? memberOnly?` | Edits an on-demand video (draft or published); only the fields sent are written, at least one (PATCH /content/videos/{id}). |
+| ⚠ `content_videos_update` | `id title? description? memberOnly?` | Edits an on-demand video (draft or published); only the fields sent are written, at least one (PATCH /content/videos/{id}). |
 | ⚠ `content_videos_set_published` | `id published` | Publishes or unpublishes an on-demand video; publishing puts it in the community feed as a VIDEO post and notifies members (once, even if republished), unpublishing removes it from the feed (PUT… |
-| `content_videos_set_series` | `id seriesId` | Moves a video into a series, or out of it with `seriesId: null`; does not change whether it is published (PUT /content/videos/{id}/series). |
+| ⚠ `content_videos_set_series` | `id seriesId` | Moves a video into a series, or out of it with `seriesId: null`; does not change whether it is published (PUT /content/videos/{id}/series). |
 | ⚠ `content_videos_delete` | `id` | Deletes an on-demand video and its asset in Mux: the encoded file is gone (no restore through the API or the dashboard) |
 | `content_series_create` | `title description? coverImageUrl? memberOnly?` | Creates a video series, born unpublished and empty (POST /content/series). |
-| `content_series_update` | `id title? description? coverImageUrl? memberOnly?` | Edits a video series; only the fields sent are written, at least one (PATCH /content/series/{id}). |
-| `content_series_set_published` | `id published` | Publishes or unpublishes a video series; its videos keep their own published state. |
+| ⚠ `content_series_update` | `id title? description? coverImageUrl? memberOnly?` | Edits a video series; only the fields sent are written, at least one (PATCH /content/series/{id}). |
+| ⚠ `content_series_set_published` | `id published` | Publishes or unpublishes a video series; its videos keep their own published state. |
 | ⚠ `content_series_delete` | `id` | Deletes a video series (soft delete, no restore through the API). |
 | `content_lives_create` | `title eventDateId? memberOnly? scheduledAt? replayEnabled?` | Creates a live stream in Mux and returns the RTMPS server (`rtmpUrl`) |
-| `content_lives_update` | `id scheduledAt? memberOnly? replayEnabled?` | Changes a live stream's scheduled time, members-only flag and/or replay; absent fields keep their value. |
+| ⚠ `content_lives_update` | `id scheduledAt? memberOnly? replayEnabled?` | Changes a live stream's scheduled time, members-only flag and/or replay; absent fields keep their value. |
 | ⚠ `content_lives_reset_key` | `id` | Rotates a live stream's stream key in Mux and returns the new one with the RTMPS server (POST /content/lives/{id}/reset-key). |
 | ⚠ `content_lives_delete` | `id` | Deletes a live stream in Mux (its stream key stops working and an encoder on air is cut off) |
 
@@ -105,7 +105,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | ▣ `discounts_list` | `event? active? limit? cursor? workspace?` | Lists discount coupons buyers can enter at checkout, with code, type (PERCENT or FIXED), value, uses and validity window (GET /discounts). |
 | `discounts_create` | `code type value eventId? maxUses? startsAt? endsAt?` | Creates a coupon/discount (POST /discounts). |
-| `discounts_update` | `id active? value? maxUses? startsAt? endsAt?` | Updates a coupon/discount (PATCH /discounts/{id}). |
+| ⚠ `discounts_update` | `id active? value? maxUses? startsAt? endsAt?` | Updates a coupon/discount (PATCH /discounts/{id}). |
 | ⚠ `discounts_delete` | `id` | Deletes a coupon/discount (DELETE /discounts/{id}). |
 
 ### `event_*`
@@ -132,7 +132,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ▣ `events_viewers_list` | `eventId` | People with read-only access to one event's statistics (they see only its stats, nothing else of the workspace), newest first (GET /events/{id}/viewers). |
 | ▣ `events_validators_list` | `eventId` | Door staff who can validate tickets for one event: the ones assigned to it plus those with no events assigned (`allEvents: true`), inactive ones included (GET /events/{id}/validators). |
 | `events_create` | `name slug description? venueId? dates` | Creates an event with its dates (POST /events). |
-| `events_update` | `id name? slug? description? venueId? coverImageUrl? squareImageUrl? storyImageUrl? pulepCode? listedOnPortal? genre? subgenre? genreOther? audience?` | Updates fields of an event; absent fields are left untouched (PATCH /events/{id}). |
+| ⚠ `events_update` | `id name? slug? description? venueId? coverImageUrl? squareImageUrl? storyImageUrl? pulepCode? listedOnPortal? genre? subgenre? genreOther? audience?` | Updates fields of an event; absent fields are left untouched (PATCH /events/{id}). |
 | `events_publish` | `id` | Publishes a DRAFT event and its dates now: its public page goes live and tickets go on sale (POST /events/{id}/publish). |
 | ⚠ `events_delete` | `id` | Deletes an event (DELETE /events/{id}). |
 | ⚠ `events_cancel` | `id` | Cancels an event and ALL its dates, keeping the record, its sales and tickets (POST /events/{id}/cancel). |
@@ -150,7 +150,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | ▣ `master_qrs_list` | — | Master box-office QR codes of the workspace, newest first, with scan counters (GET /master-qrs). |
 | `master_qrs_create` | `label mode eventId? ticketTypeId?` | Creates a master box-office QR code (POST /master-qrs). |
-| `master_qrs_update` | `id label? mode? eventId? ticketTypeId?` | Edits a master QR: `label` and `mode` alone, or the target (`eventId` + `ticketTypeId`) |
+| ⚠ `master_qrs_update` | `id label? mode? eventId? ticketTypeId?` | Edits a master QR: `label` and `mode` alone, or the target (`eventId` + `ticketTypeId`) |
 | `master_qrs_set_active` | `id active` | Activates or pauses a master QR; while inactive, scanning it answers 404 (PUT /master-qrs/{id}/active). |
 | ⚠ `master_qrs_delete` | `id` | Deletes a master QR: the printed code stops working for good (soft delete, scan history kept, no restore through the API) |
 
@@ -170,9 +170,9 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | Tool | Arguments | Notes |
 |---|---|---|
 | `organization_profile_get` | — | Profile of the workspace: artist/venue/organizer data, brand photo and cover (from the umbrella organization), contact and social links (GET /organization/profile). |
-| `organization_update` | `name? logoUrl? coverUrl?` | Updates the umbrella organization's public identity: name, profile photo and cover; absent fields keep their value, `null` clears an image (PATCH /organization). |
-| `organization_analytics_update` | `ga4MeasurementId` | Sets the brand's own GA4 Measurement ID, added to the checkout of its events next to FreeTicket's; `null` disconnects it (PATCH /organization/analytics). |
-| `organization_profile_update` | `artist? visual? contact? social?` | Updates the workspace profile by optional sections: `artist`, `visual` (brand photo/cover, on the umbrella organization), `contact` and `social` (PATCH /organization/profile). |
+| ⚠ `organization_update` | `name? logoUrl? coverUrl?` | Updates the umbrella organization's public identity: name, profile photo and cover; absent fields keep their value, `null` clears an image (PATCH /organization). |
+| ⚠ `organization_analytics_update` | `ga4MeasurementId` | Sets the brand's own GA4 Measurement ID, added to the checkout of its events next to FreeTicket's; `null` disconnects it (PATCH /organization/analytics). |
+| ⚠ `organization_profile_update` | `artist? visual? contact? social?` | Updates the workspace profile by optional sections: `artist`, `visual` (brand photo/cover, on the umbrella organization), `contact` and `social` (PATCH /organization/profile). |
 
 ### `plans_*`
 
@@ -189,7 +189,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | ▣ `presale_windows_list` | `ticketTypeId` | Presale windows of a ticket type — which membership plan can buy it early, between which instants and with what cap (GET /ticket-types/{id}/presale-windows). |
 | `presale_windows_create` | `ticketTypeId planId presaleStartsAt presaleEndsAt presaleCapacity? isActive?` | Opens a member presale on a ticket type: active members of `planId` can buy it between `presaleStartsAt` and `presaleEndsAt` (POST /ticket-types/{id}/presale-windows). |
-| `presale_windows_update` | `id planId? presaleStartsAt? presaleEndsAt? presaleCapacity? isActive?` | Updates a presale window; absent fields are left untouched (PATCH /presale-windows/{id}). |
+| ⚠ `presale_windows_update` | `id planId? presaleStartsAt? presaleEndsAt? presaleCapacity? isActive?` | Updates a presale window; absent fields are left untouched (PATCH /presale-windows/{id}). |
 | ⚠ `presale_windows_delete` | `id` | Permanently deletes a presale window; members lose that presale access immediately (DELETE /presale-windows/{id}). |
 
 ### `products_*`
@@ -283,7 +283,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | `ticket_types_get` | `id` | Detail of a ticket type (GET /ticket-types/{id}). |
 | ▣ `ticket_templates_list` | — | Ticket templates of the workspace: reusable ticket-type definitions (price, capacity, member discount/gate, buyer form fields), in display order (GET /ticket-templates). |
 | `ticket_types_create` | `eventDateId name description? price currency? capacity maxPerOrder isVisible organizerAbsorbsFee saleStartsAt? saleEndsAt? seatsioCategoryKey?` | Creates a ticket type for a date (POST /ticket-types). |
-| `ticket_types_update` | `id name? description? price? currency? capacity? maxPerOrder? isVisible? organizerAbsorbsFee? saleStartsAt? saleEndsAt? seatsioCategoryKey?` | Updates a ticket type — price, stock, visibility (PATCH /ticket-types/{id}). |
+| ⚠ `ticket_types_update` | `id name? description? price? currency? capacity? maxPerOrder? isVisible? organizerAbsorbsFee? saleStartsAt? saleEndsAt? seatsioCategoryKey?` | Updates a ticket type — price, stock, visibility (PATCH /ticket-types/{id}). |
 | ⚠ `ticket_types_delete` | `id` | Deletes a ticket type (DELETE /ticket-types/{id}). |
 | `ticket_templates_create` | `name price currency? maxPerOrder? organizerAbsorbsFee? isActive? sortOrder? fields? description? capacity? accentColor? includes? instructions? discount? membersOnlyPlanId?` | Creates a reusable ticket template (POST /ticket-templates). |
 | ⚠ `ticket_templates_update` | `id name? price? currency? maxPerOrder? organizerAbsorbsFee? isActive? sortOrder? fields? description? capacity? accentColor? includes? instructions? discount? membersOnlyPlanId?` | Edits a ticket template; only the fields sent are written and `null` clears an optional one (PATCH /ticket-templates/{id}). |
@@ -307,7 +307,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ▣ `venues_list` | `limit? cursor? workspace?` | Lists the venues (physical places where events happen) |
 | `venues_get` | `id` | Detail of a venue (GET /venues/{id}). |
 | `venues_create` | `name address city country capacity? latitude? longitude?` | Creates a venue (POST /venues). |
-| `venues_update` | `id name? address? city? country? capacity? latitude? longitude? portalVisible?` | Updates a venue (PATCH /venues/{id}). |
+| ⚠ `venues_update` | `id name? address? city? country? capacity? latitude? longitude? portalVisible?` | Updates a venue (PATCH /venues/{id}). |
 | ⚠ `venues_delete` | `id` | Deletes a venue (DELETE /venues/{id}). |
 
 ### `waitlist_*`
@@ -367,10 +367,10 @@ Listed only when the connection carries the buyer session (`X-Customer-Session` 
 | ⚠ `customer_subscription_cancel` | `workspaceId` | Cancels the membership held by the buyer in one workspace (POST /customer/subscriptions/cancel). |
 | ⚠ `customer_order_release` | `id` | Abandons the buyer's PENDING order and returns its stock and seats, so they can start over (POST /customer/orders/{id}/release). |
 | `customer_newsletter_unsubscribe` | `workspaceId` | Unsubscribes the buyer from one workspace's newsletter (DELETE /customer/newsletter). |
-| `customer_profile_update` | `name? phone?` | Edits the buyer profile: name and phone (PATCH /customer/profile). |
+| ⚠ `customer_profile_update` | `name? phone?` | Edits the buyer profile: name and phone (PATCH /customer/profile). |
 | `customer_logout` | — | Revokes the buyer session this connection carries (POST /customer/logout). |
 | `customer_addresses_create` | `label? recipientName phone? departmentCode cityCode address addressExtra? isDefault?` | Saves a shipping address for the buyer (POST /customer/addresses). |
-| `customer_addresses_update` | `id label? recipientName? phone? departmentCode? cityCode? address? addressExtra? isDefault?` | Partially updates one of the buyer's addresses; omitted fields are left untouched (PATCH /customer/addresses/{id}). |
+| ⚠ `customer_addresses_update` | `id label? recipientName? phone? departmentCode? cityCode? address? addressExtra? isDefault?` | Partially updates one of the buyer's addresses; omitted fields are left untouched (PATCH /customer/addresses/{id}). |
 | ⚠ `customer_addresses_delete` | `id` | Deletes one of the buyer's addresses (DELETE /customer/addresses/{id}); deleting the default promotes the most recent remaining one. |
 
 ## Buyer community and live chat (enterprise key + buyer session)
@@ -408,22 +408,22 @@ Registered only when the connection carries both the enterprise service key and 
 | ▣ `admin_audit_log` | `action? from? to? limit? cursor?` | Superadmin audit log (GET /api/admin/audit-log). |
 | `admin_workspaces_get` | `id` | Detail of a workspace/tenant (GET /api/admin/workspaces/{id}). |
 | `admin_workspaces_create` | `name slug type country email?` | Creates a workspace/tenant (POST /api/admin/workspaces). |
-| `admin_workspaces_update` | `id name? slug? type? isPublished? webTemplate? customDomain? customDomainVerifiedAt?` | Updates a workspace/tenant (PATCH /api/admin/workspaces/{id}). |
+| ⚠ `admin_workspaces_update` | `id name? slug? type? isPublished? webTemplate? customDomain? customDomainVerifiedAt?` | Updates a workspace/tenant (PATCH /api/admin/workspaces/{id}). |
 | `admin_workspaces_plan_get` | `id` | Current platform plan of a workspace, inherited from its Organization: `planSlug`/`planName` (null if none) |
 | ⚠ `admin_workspaces_assign_plan` | `id planSlug` | Assigns a platform plan by hand — an assisted sale, bypassing Stripe self-service (POST /api/admin/workspaces/{id}/plan). |
 | ⚠ `admin_workspaces_suspend` | `id` | Suspends a workspace/tenant (POST /api/admin/workspaces/{id}/suspend). |
 | ⚠ `admin_workspaces_delete` | `id` | Soft-deletes a workspace: sets `deletedAt`, never removes rows, sales or buyers (DELETE /api/admin/workspaces/{id}). |
 | `admin_workspaces_restore` | `id` | Restores a suspended workspace (POST /api/admin/workspaces/{id}/restore). |
 | `admin_users_get` | `id` | Detail of a global user (GET /api/admin/users/{id}). |
-| `admin_users_update` | `id role? banned?` | Updates a user's role or ban (PATCH /api/admin/users/{id}). |
+| ⚠ `admin_users_update` | `id role? banned?` | Updates a user's role or ban (PATCH /api/admin/users/{id}). |
 | ⚠ `admin_impersonate` | `targetUserId? workspaceId?` | Starts impersonating a user/workspace — returns a token (POST /api/admin/impersonate). |
 | `admin_impersonate_stop` | — | Ends the active impersonation (POST /api/admin/impersonate/stop). |
 | ▣ `admin_platform_plans_list` | — | Lists the platform plans (GET /api/admin/platform-plans). |
 | `admin_platform_plans_get` | `id` | Detail of a platform plan (GET /api/admin/platform-plans/{id}). |
 | `admin_platform_plans_create` | `name slug priceMonthly priceYearly priceBiannual? isActive maxEvents? memberships? content? fanDatabase? directMessages? streaming? customLanding? dataExport? seatMaps? customDomain? analytics?` | Creates a platform plan (POST /api/admin/platform-plans). |
-| `admin_platform_plans_update` | `id name? priceMonthly? priceYearly? priceBiannual? isActive? sortOrder? maxEvents? memberships? content? fanDatabase? directMessages? streaming? customLanding? dataExport? seatMaps? customDomain? analytics?` | Updates a platform plan (PATCH /api/admin/platform-plans/{id}). |
+| ⚠ `admin_platform_plans_update` | `id name? priceMonthly? priceYearly? priceBiannual? isActive? sortOrder? maxEvents? memberships? content? fanDatabase? directMessages? streaming? customLanding? dataExport? seatMaps? customDomain? analytics?` | Updates a platform plan (PATCH /api/admin/platform-plans/{id}). |
 | ▣ `admin_feature_flags_list` | `key?` | Lists feature flags, optionally by key (GET /api/admin/feature-flags). |
-| `admin_feature_flags_set` | `key scope scopeId? enabled` | Enables/disables a feature flag in a scope (PUT /api/admin/feature-flags/{key}). |
+| ⚠ `admin_feature_flags_set` | `key scope scopeId? enabled` | Enables/disables a feature flag in a scope (PUT /api/admin/feature-flags/{key}). |
 | ▣ `admin_crm_campaigns` | `channel? status? limit?` | Lists the master CRM campaigns launched by the team (GET /api/admin/crm/campaigns). |
 | `admin_crm_campaigns_get` | `id` | Detail of a master CRM campaign: filter, sender, counters and batches (GET /api/admin/crm/campaigns/{id}). |
 | `admin_crm_audience_preview` | `filter sender?` | Counts the audience of a CRM filter without sending or creating anything (POST /api/admin/crm/audience/preview): counters per channel, a sample of up to 10 people masked on the server, who can sign as sender and, if… |
