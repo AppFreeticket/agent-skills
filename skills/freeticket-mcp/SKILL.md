@@ -82,8 +82,8 @@ claude.ai cannot send API keys or custom headers, so the server ships its own
 → URL `https://<deploy>/mcp`, leave Client ID/Secret **empty** (dynamic client
 registration, RFC 7591). The consent page offers **"Continuar con FreeTicket"**:
 the user signs into free-admin with their normal account and approves — same
-device flow as `ft login`, nothing to paste. Advanced options still accept a raw
-API key (CI) or a superadmin cookie.
+device flow as `ft login`, nothing to paste. The page never asks for an API key
+or a cookie: CI and single-workspace connections use stdio with `FT_API_KEY`.
 
 `POST /mcp/public` needs no auth at all and serves only `public_*` — that is the
 endpoint for a buyer's agent.

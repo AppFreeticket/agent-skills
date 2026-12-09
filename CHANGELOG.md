@@ -9,7 +9,14 @@ file is for.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-08
+
 ### Changed
+- Resubmission for the OpenAI plugin review. Pairs with `@freeticket/mcp`
+  removing the API-key form from the OAuth consent page (4.2) and marking every
+  update that can overwrite or clear content `destructiveHint: true` (6.3).
+- **`freeticket-mcp`**: `references/tools.md` marks those updates ⚠; the skill
+  no longer mentions the consent page's "Advanced options".
 - **`freeticket-mcp`**: `references/tools.md` regenerated from the server's tool
   registry for `@freeticket/mcp` 0.25.0 — 250 tools (was 117 at 0.15.0),
   contracts B2B 1.63.0 · superadmin 1.9.0 · public 0.11.1, with the buyer,
