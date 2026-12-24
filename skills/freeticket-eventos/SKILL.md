@@ -36,19 +36,22 @@ Before recommending anything, respect how FreeTicket actually works:
 2. **B2C portal visibility:** an event is only public if the **event is `PUBLISHED`**
    and it has **at least one `PUBLISHED`, future date**. Publishing the event must
    propagate the status to its dates.
-3. **Ticket copy:** `description` is the only copy field the B2B contract has for
-   a ticket type, and it is **optional** in the schema - but a ticket with an empty
-   description sells worse, so treat it as required by editorial policy, not by the
-   API. Put what the ticket includes *and* what the attendee should know (arrive
-   early, bring ID, age limit) in that one field: there is no separate
-   `recommendations` field in the contract, and sending one fails with a 422
-   because `TicketTypeCreate` is `additionalProperties: false`.
+3. **Ticket copy:** a ticket type has two copy fields. `description` is what the
+   buyer reads **before** paying; it is **optional** in the schema, but a ticket
+   with an empty description sells worse, so treat it as required by editorial
+   policy. Put there what the ticket includes *and* what could change the decision
+   to buy (age limit, standing or seated). `instructions` is shown **after**
+   paying: arrival time, ID, which door. There is no `recommendations` field, and
+   sending one fails with a 422.
 4. **Member-gated presales:** presales are **members-only**. The portal shows a
    countdown + membership CTA. A workspace with no membership plans **cannot**
    enable presales — create a plan first.
-5. **Platform fee:** FreeTicket charges a **10%** service fee on every sale (always,
-   FreeTicket revenue). "Absorbing" the fee only changes who pays it, not whether it
-   exists. Reason about prices in net terms.
+5. **Platform fee:** FreeTicket charges a service fee on every ticket sold, and the
+   rate depends on the organizer's plan (Spark 12%, Star 10%, Icon 8%; other
+   agreements vary). Do not assume a rate: look at the real amounts in
+   `ft reports financials`. "Absorbing" the fee only changes who pays it, not
+   whether it exists. Reason about prices in net terms. Complimentary tickets are
+   not free for the organizer either: each one has a courtesy fee.
 6. **Time zone:** each date has its IANA `timezone`. The public sees local wall-clock
    time, not raw UTC. Don't promise a time without fixing the zone.
 
@@ -56,10 +59,10 @@ Before recommending anything, respect how FreeTicket actually works:
 
 **To create / improve an event (no data):**
 1. Ask the minimum: event type, audience, date + zone, venue, price range.
-2. Write title + description per `references/language.md` (in Spanish) - the
-   what-to-know copy goes at the end of the ticket description, not in a field of
-   its own.
-3. Define ticket types with coherent net pricing (remember the 10%).
+2. Write title + description per `references/language.md` (in Spanish) - what
+   to know after buying goes in the ticket's `instructions`.
+3. Define ticket types with coherent net pricing (remember the platform fee), and
+   price stages (`priceStages`) when an early price makes sense.
 4. Publish checklist: event + date `PUBLISHED` and future, fields complete.
 
 **To audit an event or the account (with data):**
@@ -76,7 +79,7 @@ Before recommending anything, respect how FreeTicket actually works:
 FreeTicket isn't only one-off sales: the goal is a **recurring community**. Real
 product levers to recommend when they fit:
 
-- **Fan memberships** (billed with Stripe): presale access, perks.
+- **Fan memberships** (recurring or lifetime): presale access, perks.
 - **Exclusive presales** for members before the general on-sale.
 - **Content & Live** (VOD/streaming with DRM) member-gated for retention.
 - **Repurchase:** segment buyers (export `buyers`) and invite them to the next show.
@@ -88,4 +91,4 @@ How to measure and act on each lever: `references/audit.md`.
 - Don't invent metrics: if you didn't run `ft`, say so and ask to pull them.
 - Don't use voseo or tech jargon in buyer-facing copy.
 - Don't promise visibility if the event/date don't meet the rules above.
-- Don't ignore the 10% when suggesting "round" prices.
+- Don't ignore the platform fee when suggesting "round" prices.

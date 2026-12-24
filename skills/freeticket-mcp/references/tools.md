@@ -1,7 +1,7 @@
-# Tool inventory — `@freeticket/mcp` v0.25.0
+# Tool inventory — `@freeticket/mcp` (release after v0.25.0)
 
-250 tools (public 6 · B2B 173 · buyer 20 · buyer community 17 · superadmin 34).
-Contracts: B2B `1.63.0` · superadmin `1.9.0` · public `0.11.1`. `?` marks an optional argument.
+251 tools (public 6 · B2B 174 · buyer 20 · buyer community 17 · superadmin 34).
+Contracts: B2B `1.92.0` · superadmin `1.11.0` · public `0.13.1`. `?` marks an optional argument.
 **▣** = renders through the MCP Apps view (table or KPI tiles in the host).
 **⚠** = `destructiveHint`: confirm with the human and quote what will be
 affected before calling.
@@ -23,7 +23,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | `public_events_get` | `slug` | Public detail of one event by slug (GET /public/events/{slug}). |
 | `public_events_availability` | `slug` | Live stock per date and ticket type (GET /public/events/{slug}/availability). |
 | `public_orders_create` | `buyerEmail buyerName buyerPhone? items` | Creates a B2C order and returns the Mercado Pago payment link (POST /public/orders). |
-| `public_orders_get` | `id` | Status of a B2C order — pending \| paid \| expired \| cancelled — plus the tickets once paid (GET /public/orders/{id}). |
+| `public_orders_get` | `id` | Status of a B2C order — pending \| paid \| expired \| cancelled — plus the tickets once paid (GET /public/orders/{id}). `ticketCode` is always null: the QR reaches the buyer by email. |
 | `public_tickets_resend` | `code email?` | Resends a ticket QR and email to the buyer address (POST /public/tickets/{code}/resend). |
 
 ## B2B `/api/v1` — needs an API key or an `ft login` session
@@ -180,7 +180,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | ▣ `plans_list` | `limit? cursor? workspace?` | Lists the fan membership plans an organizer sells, with price, currency, billing cycle (MONTHLY, QUARTERLY, SEMIANNUAL, ANNUAL, LIFETIME), benefits and whether each is active (GET /membership-plans). |
 | `plans_get` | `id` | Detail of a membership plan (GET /membership-plans/{id}). |
-| `plans_subscribers` | `id` | Subscribers/members of a plan (GET /membership-plans/{id}/subscribers). |
+| `plans_subscribers` | `id status? limit? cursor?` | Subscribers/members of a plan (GET /membership-plans/{id}/subscribers). |
 | ⚠ `plans_delete` | `id` | Deletes a membership plan (DELETE /membership-plans/{id}). |
 
 ### `presale_*`
@@ -206,26 +206,26 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | `raffles_get` | `slug` | Form definition of a raffle or sign-up form of the key's organization (GET /raffles/{slug}), as an enterprise landing renders it: `kind` (`raffle` draws a winner, `form` only collects responses), `status` (`open` or… |
 
-### `reconciliation_*`
+### `reconciliation`
 
 | Tool | Arguments | Notes |
 |---|---|---|
-| ▣ `reconciliation` | `date_from date_to match_status? provider? page? page_size? workspace?` | Financial reconciliation for the CFO: crosses every sale with its Mercado Pago transaction and its Siigo invoice, flagging mismatches (GET /reports/reconciliation). |
+| ▣ `reconciliation` | `date_from date_to match_status? provider? event? eventDate? page? page_size? workspace?` | Financial reconciliation for the CFO: crosses every sale with its Mercado Pago transaction and its Siigo invoice, flagging mismatches (GET /reports/reconciliation). |
 
 ### `reports_*`
 
 | Tool | Arguments | Notes |
 |---|---|---|
 | ▣ `reports_summary` | `period? workspace?` | KPIs of one workspace (GET /reports/summary). |
-| ▣ `reports_by_event` | `from? to? status? workspace?` | Sales report with one row per event: revenue, tickets sold and remaining availability (GET /reports/by-event). |
-| ▣ `reports_timeseries` | `interval from? to? event? workspace?` | Revenue/tickets time series (GET /reports/timeseries). |
+| ▣ `reports_by_event` | `from? to? status? workspace?` | Sales report with one row per event: revenue, tickets sold and remaining availability (GET /reports/by-event). `from`/`to` are UTC instants with `Z`. |
+| ▣ `reports_timeseries` | `interval from? to? event? workspace?` | Revenue/tickets time series, in UTC buckets (GET /reports/timeseries). `from`/`to` are UTC instants with `Z`. |
 | ▣ `reports_inventory` | `eventId? eventDateId? from? to? includeDrafts? groupBy? workspace?` | Capacity, sold, reserved and available per event·date·type (GET /reports/inventory). |
 | ▣ `reports_financials` | `event? past? workspace?` | Financial statement per date: gross, platform fee, face value, gateway commission, the 4x1000 tax and the net to settle, plus the status of the associated settlement (GET /reports/financials). |
 | `reports_export_buyers` | `event? eventDate? from? to? status? verbose?` | Buyer export — one row per sale (GET /reports/exports/buyers). |
-| `reports_export_attendees` | `event? eventDate? from? to? status? verbose?` | Attendee export — one row per ticket (GET /reports/exports/attendees). |
+| `reports_export_attendees` | `event? eventDate? from? to? status? verbose?` | Attendee export — one row per ticket (GET /reports/exports/attendees). `ticketKind` is `paid` or `courtesy`; voided tickets are left out. |
 | `reports_export_subscribers` | — | Subscribers export (GET /reports/exports/subscribers). |
-| `reports_export_reconciliation` | `date_from date_to match_status? provider?` | Reconciliation export for accounting (GET /reports/exports/reconciliation). |
-| ▣ `reports_live_attendance` | `scope?` | Event dates happening right now, with check-in progress: `sold`, `validated` and `validatedPct` (0-100), sorted by `sold` (GET /reports/live-attendance). |
+| `reports_export_reconciliation` | `date_from date_to match_status? provider? event? eventDate?` | Reconciliation export for accounting (GET /reports/exports/reconciliation). |
+| ▣ `reports_live_attendance` | `scope?` | Event dates happening right now, with check-in progress: `issued` (paid plus courtesies), `validated` and `validatedPct` (0-100), sorted by `sold` (GET /reports/live-attendance). |
 
 ### `sales_*`
 
@@ -233,10 +233,10 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 |---|---|---|
 | ▣ `sales_list` | `status? channel? event? eventDate? reference? buyer? from? to? limit? cursor? verbose? workspace?` | Lists ticket sales (orders), newest first, with buyer, total, status and channel (GET /sales). |
 | `sales_get` | `id` | Detail of one sale (GET /sales/{id}). |
-| `sales_tickets` | `id verbose?` | Individual tickets and attendees of a sale (GET /sales/{id}/tickets). |
+| `sales_tickets` | `id verbose?` | Individual tickets and attendees of a sale (GET /sales/{id}/tickets). `voidedAt` set = voided: it does not open the door. |
 | `sales_attempts` | `id verbose?` | Payment attempt history of a sale, newest first — approved, declined or refunded at the gateway (GET /sales/{id}/attempts). |
 | ▣ `sales_payment_intents` | `event eventDate? onlyAbandoned? limit? cursor?` | Purchase intents of ONE event — the checkout funnel folded into one journey per visitor, with `stage` and `outcome` (`NO_SALE`, `REJECTED` with `reason`, or the sale status) |
-| `sales_create` | `buyer items channel comp notes?` | Issues tickets to a buyer without going through checkout (POST /sales): `comp: true` gives complimentary tickets at price 0 (counted apart from paid sales in reports); `comp: false` records a sale paid outside… |
+| `sales_create` | `buyer items channel comp notes?` | Issues tickets to a buyer without going through checkout (POST /sales): `comp: true` gives complimentary tickets: the attendee pays 0, the organizer is charged a courtesy fee plus VAT. `comp: false` records a sale paid outside FreeTicket. `items[].seats` takes the seat labels on numbered ticket types. |
 | ⚠ `sales_cancel` | `id acknowledge_open_payment?` | Cancels a sale (POST /sales/{id}/cancel). |
 | ⚠ `sales_abandon` | `id` | Marks a PENDING sale whose payment never started as ABANDONED (terminal) |
 | ⚠ `sales_transfer` | `saleId itemId email` | Transfers ONE ticket of a sale to another person (POST /sales/{id}/items/{itemId}/transfer). |
@@ -255,7 +255,8 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 
 | Tool | Arguments | Notes |
 |---|---|---|
-| `site_get` | — | Configuration of the workspace's OWN headless site, on its own domain: `domain`, which modules it shows, hero, SEO and FAQ (`config`, always complete) |
+| `site_get` | — | Configuration of the workspace's OWN headless site, on its own domain: `domain`, which modules it shows, hero, SEO and FAQ (`config`, always complete) and the public `identity` (GET /site). |
+| ⚠ `site_put` | `config? identity? confirmToken?` | Edits that site (PUT /site) in two steps: the first call saves nothing and returns `changes` and a `confirmToken`; repeat the same body with the token to save. `config` is a full replacement. |
 
 ### `staff_*`
 
@@ -264,10 +265,10 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | `staff_get` | `id` | Detail of one staff member (GET /staff/{id}). |
 | ▣ `staff_list` | `limit? cursor? workspace?` | Staff of every workspace the session reaches (GET /staff). |
 | `staff_create` | `name email` | Invites a staff member (POST /staff). |
-| ⚠ `staff_update_role` | `id role` | Changes the role of a staff member in this workspace, which sets what they can do: SUPER_ADMIN/ADMIN manage everything (sales, refunds, staff), STAFF validates tickets at the door, VIEWER only reads, MERCH_MANAGER… |
+| ⚠ `staff_update_role` | `id role` | Changes the role of a staff member in this workspace, which sets what they can do: ADMIN manages everything (sales, refunds, staff), STAFF validates tickets at the door, VIEWER only reads, MERCH_MANAGER… |
 | ⚠ `staff_delete` | `id` | Revokes a staff member's access to THIS workspace; if it is their home workspace, also ends their live sessions. |
 | `staff_resend_invite` | `id` | Emails a staff member their invitation link again, the same persistent link (POST /staff/{id}/resend-invite); the link itself is never returned. |
-| ⚠ `staff_access_set` | `id accessType sections? validatorEventIds? viewerEventIds? expiresAt?` | REPLACES what a staff member can do in the active workspace (PUT /staff/{id}/access): whatever the body leaves out is removed. |
+| ⚠ `staff_access_set` | `id accessType sections? validatorEventIds? viewerEventIds? expiresAt?` | REPLACES what a staff member can do in the active workspace (PUT /staff/{id}/access): whatever the body leaves out is removed. No tool returns the current access. |
 
 ### `subscriptions_*`
 
@@ -282,8 +283,8 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ▣ `ticket_types_list` | `eventDateId? limit? cursor? workspace?` | Lists ticket types (the price tiers sold for an event date, e.g. |
 | `ticket_types_get` | `id` | Detail of a ticket type (GET /ticket-types/{id}). |
 | ▣ `ticket_templates_list` | — | Ticket templates of the workspace: reusable ticket-type definitions (price, capacity, member discount/gate, buyer form fields), in display order (GET /ticket-templates). |
-| `ticket_types_create` | `eventDateId name description? price currency? capacity maxPerOrder isVisible organizerAbsorbsFee saleStartsAt? saleEndsAt? seatsioCategoryKey?` | Creates a ticket type for a date (POST /ticket-types). |
-| ⚠ `ticket_types_update` | `id name? description? price? currency? capacity? maxPerOrder? isVisible? organizerAbsorbsFee? saleStartsAt? saleEndsAt? seatsioCategoryKey?` | Updates a ticket type — price, stock, visibility (PATCH /ticket-types/{id}). |
+| `ticket_types_create` | `eventDateId name description? price currency? capacity maxPerOrder isVisible organizerAbsorbsFee saleStartsAt? saleEndsAt? seatsioCategoryKey? priceStages? maxPerCustomer? sortOrder? instructions? accentColor? membersOnlyEnabled? membersOnlyPlanId? imageUrl?` | Creates a ticket type for a date (POST /ticket-types). `priceStages`: up to 5 `{name, price, endsAt?, quantity?}` before the final `price`. On a seated event the seat map zone decides `capacity`. |
+| ⚠ `ticket_types_update` | `id name? description? price? currency? capacity? maxPerOrder? isVisible? organizerAbsorbsFee? saleStartsAt? saleEndsAt? seatsioCategoryKey? priceStages? maxPerCustomer? sortOrder? instructions? accentColor? membersOnlyEnabled? membersOnlyPlanId? imageUrl?` | Updates a ticket type — price and stages, stock, limits, visibility (PATCH /ticket-types/{id}). `priceStages` REPLACES every stage. |
 | ⚠ `ticket_types_delete` | `id` | Deletes a ticket type (DELETE /ticket-types/{id}). |
 | `ticket_templates_create` | `name price currency? maxPerOrder? organizerAbsorbsFee? isActive? sortOrder? fields? description? capacity? accentColor? includes? instructions? discount? membersOnlyPlanId?` | Creates a reusable ticket template (POST /ticket-templates). |
 | ⚠ `ticket_templates_update` | `id name? price? currency? maxPerOrder? organizerAbsorbsFee? isActive? sortOrder? fields? description? capacity? accentColor? includes? instructions? discount? membersOnlyPlanId?` | Edits a ticket template; only the fields sent are written and `null` clears an optional one (PATCH /ticket-templates/{id}). |
@@ -322,7 +323,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | Tool | Arguments | Notes |
 |---|---|---|
 | ▣ `webhooks_list` | `limit? cursor? workspace?` | Lists the webhooks the organizer registered to receive sale events (sale.confirmed, sale.refunded) |
-| `webhooks_create` | `url events secret?` | Registers a webhook for sale events (POST /webhooks). |
+| `webhooks_create` | `url events secret?` | Registers a webhook for sale events (POST /webhooks). Deliveries are paused platform-wide: nothing is sent. |
 | ⚠ `webhooks_update` | `id url? events? active?` | Edits a webhook — url, events or active — keeping its signing secret (PATCH /webhooks/{id}). |
 | ⚠ `webhooks_delete` | `id` | Deletes a webhook (DELETE /webhooks/{id}). |
 
@@ -334,7 +335,7 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ⚠ `website_put` | `name tagline bio instagramUrl tiktokUrl youtubeUrl accentColor webTemplate webSections` | Saves the workspace website configuration (PUT /website). |
 | ⚠ `website_set_published` | `published` | Lists or unlists the organization's public page in /artistas (PUT /website/published); send the desired state. |
 
-### `whoami_*`
+### `whoami`
 
 | Tool | Arguments | Notes |
 |---|---|---|
@@ -403,9 +404,9 @@ Registered only when the connection carries both the enterprise service key and 
 |---|---|---|
 | `admin_whoami` | — | Identity of the superadmin in the active session (GET /api/admin/me). |
 | ▣ `admin_workspaces` | `q? status? limit? cursor?` | Lists tenants/workspaces cross-tenant (GET /api/admin/workspaces). |
-| ▣ `admin_users` | `q? role? limit? cursor?` | Lists global users cross-tenant (GET /api/admin/users). |
+| ▣ `admin_users` | `q? role? workspaceId? limit? cursor?` | Lists global users cross-tenant (GET /api/admin/users). |
 | ▣ `admin_tokens` | — | Platform service tokens (PATs): which headless credentials exist and when they were used (GET /api/admin/tokens). |
-| ▣ `admin_audit_log` | `action? from? to? limit? cursor?` | Superadmin audit log (GET /api/admin/audit-log). |
+| ▣ `admin_audit_log` | `action? actorId? targetType? from? to? limit? cursor?` | Superadmin audit log (GET /api/admin/audit-log). |
 | `admin_workspaces_get` | `id` | Detail of a workspace/tenant (GET /api/admin/workspaces/{id}). |
 | `admin_workspaces_create` | `name slug type country email?` | Creates a workspace/tenant (POST /api/admin/workspaces). |
 | ⚠ `admin_workspaces_update` | `id name? slug? type? isPublished? webTemplate? customDomain? customDomainVerifiedAt?` | Updates a workspace/tenant (PATCH /api/admin/workspaces/{id}). |
@@ -422,7 +423,7 @@ Registered only when the connection carries both the enterprise service key and 
 | `admin_platform_plans_get` | `id` | Detail of a platform plan (GET /api/admin/platform-plans/{id}). |
 | `admin_platform_plans_create` | `name slug priceMonthly priceYearly priceBiannual? isActive maxEvents? memberships? content? fanDatabase? directMessages? streaming? customLanding? dataExport? seatMaps? customDomain? analytics?` | Creates a platform plan (POST /api/admin/platform-plans). |
 | ⚠ `admin_platform_plans_update` | `id name? priceMonthly? priceYearly? priceBiannual? isActive? sortOrder? maxEvents? memberships? content? fanDatabase? directMessages? streaming? customLanding? dataExport? seatMaps? customDomain? analytics?` | Updates a platform plan (PATCH /api/admin/platform-plans/{id}). |
-| ▣ `admin_feature_flags_list` | `key?` | Lists feature flags, optionally by key (GET /api/admin/feature-flags). |
+| ▣ `admin_feature_flags_list` | `key? scope? scopeId?` | Lists feature flags, optionally by key (GET /api/admin/feature-flags). |
 | ⚠ `admin_feature_flags_set` | `key scope scopeId? enabled` | Enables/disables a feature flag in a scope (PUT /api/admin/feature-flags/{key}). |
 | ▣ `admin_crm_campaigns` | `channel? status? limit?` | Lists the master CRM campaigns launched by the team (GET /api/admin/crm/campaigns). |
 | `admin_crm_campaigns_get` | `id` | Detail of a master CRM campaign: filter, sender, counters and batches (GET /api/admin/crm/campaigns/{id}). |

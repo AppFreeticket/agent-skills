@@ -87,8 +87,8 @@ directions — the CLI for terminals and scripts, the MCP server for chat client
 
 | Skill | Scope | Install |
 |---|---|---|
-| [`freeticket-cli`](./skills/freeticket-cli) | Drive the official `ft` CLI (`@freeticket/cli`): log in (browser device flow), list/inspect **and** create/update/delete events, dates, ticket types, sales, membership plans, venues, staff, webhooks; publish or cancel events; cancel/refund sales (whole or per ticket); reassign tickets to another date; run CFO reconciliation; export anything to CSV. Superadmin via `ft admin …`. `--json`/`--csv` for automation. | `npx skills add AppFreeticket/agent-skills@freeticket-cli` |
-| [`freeticket-mcp`](./skills/freeticket-mcp) | Connect to and operate the official MCP server (`@freeticket/mcp`): local stdio setup, remote connectors on claude.ai via the embedded OAuth 2.1 server, the three credential layers (anonymous B2C → workspace B2B → superadmin), all 117 tools, and the MCP Apps view that renders lists and reports inside the host. | `npx skills add AppFreeticket/agent-skills@freeticket-mcp` |
+| [`freeticket-cli`](./skills/freeticket-cli) | Drive the official `ft` CLI (`@freeticket/cli`): log in (browser device flow), list/inspect **and** create/update/delete events, dates, ticket types, sales, membership plans, venues, staff and their access, webhooks; edit the workspace's own site; publish or cancel events; create and cancel sales; reassign tickets to another date; run CFO reconciliation; export anything to CSV. Superadmin via `ft admin …`. `--json`/`--csv` for automation. | `npx skills add AppFreeticket/agent-skills@freeticket-cli` |
+| [`freeticket-mcp`](./skills/freeticket-mcp) | Connect to and operate the official MCP server (`@freeticket/mcp`): local stdio setup, remote connectors on claude.ai via the embedded OAuth 2.1 server, the three credential layers (anonymous B2C → workspace B2B → superadmin), all 251 tools, and the MCP Apps view that renders lists and reports inside the host. | `npx skills add AppFreeticket/agent-skills@freeticket-mcp` |
 | [`freeticket-eventos`](./skills/freeticket-eventos) | Event & community advisor: applies FreeTicket's brand voice and real product rules (visibility, member-gated presales, platform fee, time zone, required ticket fields), and **audits events with live data** (via `ft`) to recommend sales and retention improvements. | `npx skills add AppFreeticket/agent-skills@freeticket-eventos` |
 
 ---
@@ -100,11 +100,11 @@ Ask your agent in natural language — it picks the right skill. Examples:
 | You say | Skill |
 |---|---|
 | "How many sales do I have?" / "List my events" / "Export buyers" | `freeticket-cli` |
-| "Create an event" / "Publish it" / "Refund sale X" / "Raise a ticket price" | `freeticket-cli` |
+| "Create an event" / "Publish it" / "Give Ana two courtesy tickets" / "Raise a ticket price" | `freeticket-cli` |
 | "Run the CFO reconciliation" / "Suspend a tenant" / "Set a feature flag" | `freeticket-cli` (incl. `ft admin …`) |
 | "Automate this report" / "Give me `--json` for `jq`" / "Configure my API key" | `freeticket-cli` |
 | "Add FreeTicket to Claude Desktop" / "Set up the MCP connector on claude.ai" | `freeticket-mcp` |
-| "Why do I only see the public tools?" / "Which MCP tool refunds a sale?" | `freeticket-mcp` |
+| "Why do I only see the public tools?" / "Which MCP tool edits my site?" | `freeticket-mcp` |
 | "Write the description for this event" / "Improve my event copy" | `freeticket-eventos` |
 | "Why isn't this event selling?" / "Audit my event" | `freeticket-eventos` (pulls data via `ft`) |
 | "How do I grow and retain my audience?" / "Recommend a presale strategy" | `freeticket-eventos` |
@@ -130,7 +130,7 @@ agent-skills/
     │   └── references/commands.md
     ├── freeticket-mcp/
     │   ├── SKILL.md
-    │   └── references/tools.md      # 103 tools + what is deliberately absent
+    │   └── references/tools.md      # 251 tools + what is deliberately absent
     └── freeticket-eventos/
         ├── SKILL.md
         └── references/
@@ -167,6 +167,26 @@ match between the two files, skill discovery (`skills/*/SKILL.md`), and the
 cross-manifest identity. CI runs it on every push and pull request, so a typo
 in a transport type fails here rather than in someone else's terminal at
 install time.
+
+### Commands and tools that exist
+
+```bash
+node scripts/check-surface.mjs
+```
+
+It fails if a skill names an `ft` command, a flag or an MCP tool that does not
+exist, or if `references/tools.md` is missing a tool or has its arguments wrong.
+It compares against `scripts/surface.json`, a versioned list, so CI downloads no
+other repo. When the CLI or the MCP server changes, check out the version you are
+documenting in both repos, run `pnpm install && pnpm generate` in each, and
+rewrite the list:
+
+```bash
+../cli/node_modules/.bin/tsx scripts/update-surface.mjs ../cli ../mcp
+```
+
+The file records the commit and contract versions it came from. The check says
+what to fix next; it cannot tell that the list itself is old.
 
 ## Related
 

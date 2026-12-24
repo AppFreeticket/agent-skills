@@ -95,19 +95,19 @@ Tone: invite, don't shout. Short sentences. Benefit before logistics.
 
 ### What the attendee should know
 
-This is **not a separate API field** - the B2B contract has no `recommendations`
-on a ticket type, and sending one is rejected (`additionalProperties: false`).
-It belongs at the end of the ticket `description`, which is the only copy field
-the schema has. Keep it there and it survives; invent a field and the create
-fails.
+Two fields of the ticket type hold it. What could change the decision to buy (age
+limit, standing or seated) goes at the end of `description`, which is read before
+paying. What matters once they have the ticket (arrival time, ID, which door)
+goes in `instructions`, which is shown after paying. There is no
+`recommendations` field: sending one fails.
 
 What to cover:
 - What the ticket includes (and what it doesn't).
 - Practical tips: arrive early, bring ID, dress code, age limits, accessibility.
 - One actionable line per item.
 
-E.g.: "Incluye acceso general de pie. Llega 30 min antes. Ingreso solo con
-documento. Mayores de 18 años."
+E.g. `description`: "Incluye acceso general de pie. Mayores de 18 años."
+`instructions`: "Llega 30 min antes. Ingreso solo con documento."
 
 ## Push notifications (marketing voice, hard limits)
 

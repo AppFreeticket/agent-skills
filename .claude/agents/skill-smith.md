@@ -32,7 +32,7 @@ skills/<name>/
    voseo, for its LatAm audience. So: the instructions are English, the sample
    outputs they show are Spanish, and the file says which is which.
 5. **Real domain.** The product rules a skill carries must hold against the
-   backend (event visibility, members-only presales, the 10% fee, timezone,
+   backend (event visibility, members-only presales, the fee by plan, timezone,
    required fields). Do not invent rules; verify them against the contract, and
    check [CONTRACT-GAPS.md](https://github.com/AppFreeticket/ai-native/blob/main/CONTRACT-GAPS.md)
    before promising a capability — several open rows are things the API cannot
@@ -46,4 +46,6 @@ Install locally to test the trigger:
 
 Run `node scripts/validate-plugin.mjs` — it validates both manifests against the
 Agent Plugins 1.0.0 specification and checks skill discovery. CI runs it on
-every push, so a skill that breaks the layout fails there.
+every push, so a skill that breaks the layout fails there. CI also runs
+`node scripts/check-surface.mjs`, which fails if a skill names an `ft` command, a
+flag or an MCP tool that does not exist.

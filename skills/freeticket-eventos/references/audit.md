@@ -33,16 +33,17 @@ before stating any number. **Never invent metrics.**
 | **Presale weight** | sales in presale window / total | Strength of the community. |
 | **Average ticket** | net revenue / number of sales | Room for upsell. |
 
-Remember: money is integer + `currency`; FreeTicket keeps a **10%** service fee —
-reason in **net** terms.
+Remember: money is integer + `currency`; FreeTicket keeps a service fee
+that depends on the organizer's plan — reason in **net** terms, with the figures of
+`ft reports financials`. `ticketsSold` and `revenue` leave complimentary tickets
+out: those are `courtesyTickets`.
 
 ## 3. Diagnostic heuristics
 
 - **High abandon (> ~40%):** perceived price too high, few payment methods, or
-  unclear copy. Review the ticket `description` (which is where what-to-know copy
-  lives - there is no separate field) and the price range.
+  unclear copy. Review the ticket `description` and the price range.
 - **Flat pace far from the date:** missing early push → enable a **member presale**
-  or a limited "early bird" type.
+  or early price stages on the ticket type (`priceStages`).
 - **One ticket type carries everything:** missing price ladder (general /
   preferred / VIP) to capture willingness to pay.
 - **Low sell-through on the expensive type:** lower the VIP stock or add value
@@ -71,7 +72,7 @@ Example:
 
 | Lever | Signal that justifies it | Action |
 |---|---|---|
-| **Memberships (Stripe)** | low repurchase, no plans | Create a plan and communicate the perks. |
+| **Memberships** | low repurchase, no plans | Create a plan and communicate the perks. |
 | **Exclusive presales** | community exists but isn't activated | Members-only window before the general on-sale. |
 | **Content / Live (DRM)** | engagement drops between events | Member-gated VOD/streaming. |
 | **Targeted repurchase** | large `buyers` base, unsegmented | Invite last show's buyers to the next one. |
