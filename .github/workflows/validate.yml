@@ -16,3 +16,4 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/validate-plugin.mjs
+      - run: node --test scripts/contract-drift.test.mjs
