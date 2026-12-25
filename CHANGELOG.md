@@ -9,6 +9,36 @@ file is for.
 
 ## [Unreleased]
 
+Needs `@freeticket/cli` 0.18.0 and `@freeticket/mcp` 0.26.0.
+Contracts B2B 1.99.2 · superadmin 1.12.0 · public 0.13.1.
+
+### Added
+- **`freeticket-cli`**: `ft site get` and `ft site update`, `ft staff set-access`
+  and `ft login --read-only`, with the rule that the agent never drops that flag
+  to get past a `403`. A "Before you write" section for the writes that do more
+  than their name says.
+- **`freeticket-mcp`**: `site_put` and its two calls; 252 tools.
+- Both: reading a staff member's access before replacing it (`ft staff get-access`,
+  `staff_access_get`) and its `revision`; discount codes limited by event, date,
+  ticket type and person.
+- Both: price stages and the other new ticket type fields, seat labels on
+  `sales create`, the fee an organizer pays for complimentary tickets, voided
+  tickets, and webhook deliveries being paused.
+- `scripts/check-surface.mjs`, in CI: fails when a skill names an `ft` command, a
+  flag or an MCP tool that does not exist. `scripts/update-surface.mjs` rewrites
+  the list it compares against.
+
+### Fixed
+- **`freeticket-cli`**: `ft staff create` takes `name` and `email`; the documented
+  `role` was a 422. `reports by-event` and `reports timeseries` need UTC instants
+  with `Z`; the recipes used bare dates, a 400. `POST /sales` does accept an
+  `Idempotency-Key`, through `ft api`.
+- **`freeticket-mcp`**: arguments of eight tools; 58 tools have a view, not 29; the
+  consent page has no workspace field.
+- **`freeticket-eventos`**: the service fee depends on the plan, it is not always
+  10%; ticket types do have a second copy field, `instructions`.
+- README: tool counts, and no refund examples.
+
 ## [0.3.2] - 2026-12-08
 
 ### Changed

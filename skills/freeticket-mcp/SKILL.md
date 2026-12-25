@@ -1,6 +1,6 @@
 ---
 name: freeticket-mcp
-description: Connect to and operate the official FreeTicket MCP server (`@freeticket/mcp`) — the same B2B domain the `ft` CLI exposes, but as MCP tools for any MCP client. Covers the three credential layers (anonymous B2C `public_*`, workspace B2B, superadmin `admin_*`), local stdio setup, remote HTTP connectors on claude.ai via the embedded OAuth 2.1 server, the full tool inventory (250 tools: workspace B2B, members area, buyer community, content, settlements, merch, raffles, superadmin and public catalogue), and the MCP Apps view that renders lists and reports as tables and KPI tiles inside the host. Use it when the user wants to add FreeTicket to Claude Desktop / claude.ai / Cursor, is already calling `freeticket` MCP tools and needs to know which one to pick, is debugging why tools are missing or a connector won't authorize, or is deciding between the MCP server and the `ft` CLI for a task.
+description: Connect to and operate the official FreeTicket MCP server (`@freeticket/mcp`) — the same B2B domain the `ft` CLI exposes, but as MCP tools for any MCP client. Covers the three credential layers (anonymous B2C `public_*`, workspace B2B, superadmin `admin_*`), local stdio setup, remote HTTP connectors on claude.ai via the embedded OAuth 2.1 server, the full tool inventory (252 tools: workspace B2B, members area, buyer community, content, settlements, merch, raffles, superadmin and public catalogue), and the MCP Apps view that renders lists and reports as tables and KPI tiles inside the host. Use it when the user wants to add FreeTicket to Claude Desktop / claude.ai / Cursor, is already calling `freeticket` MCP tools and needs to know which one to pick, is debugging why tools are missing or a connector won't authorize, or is deciding between the MCP server and the `ft` CLI for a task.
 ---
 
 # FreeTicket MCP server (`@freeticket/mcp`)
@@ -13,10 +13,10 @@ browser-only checkout steps, consents that belong to the buyer; the list and the
 reasons are at the end of [`references/tools.md`](references/tools.md)). If it is
 in neither place, the API cannot do it yet.
 
-**250 tools** across three contracts: B2B `/api/v1` (173 for the workspace, 20
+**252 tools** across three contracts: B2B `/api/v1` (175 for the workspace, 20
 for the buyer, 17 for the buyer community), superadmin `/api/admin` (34), public
-B2C `/api/public` (6). Contracts at `1.63.0` / `1.9.0` / `0.11.1` (server
-`0.25.0`) — the same surface the website operates on: events and sales, the
+B2C `/api/public` (6). Contracts at `1.99.2` / `1.12.0` / `0.13.1`
+(server `0.26.0`) — the same surface the website operates on: events and sales, the
 **members area** (memberships, profile, own tickets), **content** (videos, feed,
 live streams), and **settlement receipts**. Full inventory with signatures:
 [`references/tools.md`](references/tools.md).
@@ -96,7 +96,7 @@ is not a bug — it is a missing credential.**
 | Layer | Requires | Tools |
 |---|---|---|
 | Public B2C | nothing | `public_*` (6) — always registered |
-| B2B workspace | API key / `ft login` session | events, sales, tickets, plans, venues, staff, reports, settlements, content, merch, raffles, site, `workspaces_create` (173) |
+| B2B workspace | API key / `ft login` session | events, sales, tickets, plans, venues, staff, reports, settlements, content, merch, raffles, site, `workspaces_create` (174) |
 | Members area | buyer session (`X-Customer-Session` / `FT_CUSTOMER_SESSION`) | `customer_*` (20) — speak for a buyer, not for the workspace |
 | Buyer community | enterprise key **+** buyer session | `customer_community_*`, `customer_live_chat*` (17) |
 | Superadmin | `FT_ADMIN_SESSION`, stdio only | `admin_*` (34) — cross-tenant; never on the hosted server |
@@ -108,12 +108,48 @@ superadmin session.
 ## Working rules
 
 **Reads are free, writes are not.** Destructive tools (`*_delete`,
-`events_cancel`, `sales_cancel`, `customer_order_release`,
+`events_cancel`, `sales_cancel`, `site_put`, `staff_access_set`,
+`customer_order_release`,
 `admin_workspaces_suspend`, `admin_impersonate`)
 carry `destructiveHint` and say so in their description. Confirm with the human
 before calling one, and quote what will be affected — id, name, amount.
 Refunds are not available over MCP: send the human to the FreeTicket
 dashboard.
+
+**`site_put` takes two calls.** It edits the workspace's own site, on its own
+domain. Start from `site_get`: `config` is a full replacement, with every module
+present. The first call saves nothing and returns `saved: false`, the `changes`
+against the live site and a `confirmToken`. Show the changes to the user; if they
+agree, repeat the **same body** with that token. If the body or the site changed
+in between, the token no longer works and you start over.
+
+**`staff_access_set` replaces everything.** Whatever the body leaves out is
+removed. Call `staff_access_get` first, send back all that must stay and add its
+`revision`: `409 ACCESS_CHANGED` means someone changed it in between and nothing
+was written, so read it again. `accessType: null` means no type describes that
+access, and sending any of them changes what the person can do: ask the user first.
+Leaving a field out can also give more access: without `validatorEventIds` they
+validate every event, and without `expiresAt` the access becomes permanent.
+
+**Complimentary tickets cost the organizer.** With `sales_create` and
+`comp: true` the attendee pays 0, but the organizer is charged a flat courtesy
+fee per ticket plus VAT (`serviceFee`, `iva`), deducted from the settlement. Say
+so before issuing them. Reports count them apart: `ticketsSold` and `revenue` are
+paid sales, `courtesyTickets` the complimentary ones.
+
+**Seated events.** On numbered ticket types `sales_create` takes the seat labels
+in `items[].seats`; `409 SEAT_NOT_AVAILABLE` means another sale has that seat and
+nothing was created. The seat map zone decides the `capacity` of the type.
+
+**Price stages replace each other.** `priceStages` on `ticket_types_create` and
+`ticket_types_update` is the whole list of prices before the final `price` (up to
+5, each with `endsAt` or `quantity`): `[]` = fixed price, absent = keep.
+
+**Voided is not refunded.** A ticket with `voidedAt` was voided by the organizer:
+it does not open the door, it cannot be undone, and no money moved.
+
+**Webhook deliveries are paused platform-wide.** `webhooks_*` still register and
+edit them, but no event is sent. Poll `sales_list` instead.
 
 **Never invent an endpoint.** These tools are generated from the contract. If a
 capability is missing, it is missing upstream in `free-admin`, and the fix is to
@@ -129,8 +165,8 @@ connector consent page.
 `checkoutUrl`. Hand the user the link. Never ask for card data, and never claim
 an order is paid until `public_orders_get` says so.
 
-**Multi-workspace reads.** Without a pinned workspace (`X-Workspace-Id`,
-`FT_WORKSPACE_ID` or the consent form's workspace field), a B2B read with no
+**Multi-workspace reads.** Without a pinned workspace (`X-Workspace-Id` or
+`FT_WORKSPACE_ID`), a B2B read with no
 `workspace` argument covers **every workspace the session can reach**, and each
 row comes back tagged with `workspaceId`/`workspaceName`. `workspace` narrows it:
 `"all"`, an array of ids, or a single id — one workspace is what deep pagination
@@ -169,7 +205,7 @@ plus `cursor`). Dates are ISO 8601; events carry their own IANA timezone.
 
 Lists and reports do not arrive as a wall of JSON. The server implements the
 official **`io.modelcontextprotocol/ui`** extension (MCP Apps, spec
-`2026-01-26`): 29 tools declare `_meta.ui.resourceUri` pointing at
+`2026-01-26`): 58 tools declare `_meta.ui.resourceUri` pointing at
 `ui://freeticket/view.html`, and a supporting host renders them — **array →
 table**, **object → KPI tiles** — with FreeTicket's mark and accent, adopting the
 host's own palette and locale for everything else.

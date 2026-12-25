@@ -1,6 +1,6 @@
 ---
 name: freeticket-cli
-description: Drive the official FreeTicket CLI (binary `ft`, npm `@freeticket/cli`) to operate a workspace from the terminal — log in through the browser (device flow), list/inspect AND create/update/delete events, dates, ticket types, sales, membership plans, venues, staff, discount codes and webhooks; publish or cancel events; create/cancel sales and read their payment attempts; check tickets in at the door, resend QRs and reassign tickets to another date; list a sale's tickets, a plan's subscribers, cancel subscriptions; publish content posts; run reports (summary, by-event, timeseries, inventory, per-function financials, CFO reconciliation); read settlements paid to the organizer; mint headless service API keys; sign up and create your own workspace; and export buyers/attendees/subscribers to CSV. Superadmin (`ft admin …`) manages tenants, users, platform plans, feature flags and impersonation. Use it when the user wants to read OR mutate their FreeTicket account from the terminal, run `ft <command>`, automate with `--json`/`jq` or `--csv`, manage the session/workspace, send feedback/suggestions (filed as GitHub issues on the right repo), or when another skill needs live data or actions on the B2B v1 backend.
+description: Drive the official FreeTicket CLI (binary `ft`, npm `@freeticket/cli`) to operate a workspace from the terminal — log in through the browser (device flow), list/inspect AND create/update/delete events, dates, ticket types, sales, membership plans, venues, staff and their access, discount codes and webhooks; read and edit the workspace's own site; publish or cancel events; create/cancel sales and read their payment attempts; check tickets in at the door, resend QRs and reassign tickets to another date; list a sale's tickets, a plan's subscribers, cancel subscriptions; publish content posts; run reports (summary, by-event, timeseries, inventory, per-function financials, CFO reconciliation); read settlements paid to the organizer; mint headless service API keys; sign up and create your own workspace; and export buyers/attendees/subscribers to CSV. Superadmin (`ft admin …`) manages tenants, users, platform plans, feature flags and impersonation. Use it when the user wants to read OR mutate their FreeTicket account from the terminal, run `ft <command>`, automate with `--json`/`jq` or `--csv`, manage the session/workspace, send feedback/suggestions (filed as GitHub issues on the right repo), or when another skill needs live data or actions on the B2B v1 backend.
 ---
 
 # FreeTicket CLI (`ft`)
@@ -39,8 +39,8 @@ npm install -g @freeticket/cli@latest && ft whoami
 > the CLI is installed globally. Pinning `@latest` matters: a user on an older
 > version (e.g. before the device-flow login) breaks otherwise.
 >
-> This skill documents **`ft` ≥ 0.16.0** (skill revision 2026-12-06, contract
-> B2B 1.63.0 / admin 1.9.0). A
+> This skill documents **`ft` ≥ 0.18.0** (skill revision 2026-12-24, contract
+> B2B 1.99.2 / admin 1.12.0). A
 > globally-installed `ft` that's behind prints an `⚠ Update available` line on
 > *stderr* (checked at most once a day); when you see it, tell the user to run
 > `npm i -g @freeticket/cli@latest`. `npx …@latest` always runs the newest. The
@@ -62,6 +62,14 @@ and a URL, opens your browser, and once you approve it stores the session in
 `~/.freeticket/config.json`. Anyone with a FreeTicket account can log in — no
 backend-issued API key required. The `--key ft_live_…` flag stays for headless
 CI where a browser isn't available.
+
+**Read-only.** When the user only wants you to look (reports, lists, audits), or
+asks that nothing be changed, log in with
+`npx @freeticket/cli@latest login --read-only`. The key then gets `403` on every
+write, and `ft whoami` shows `scope: read`. If the command fails with "That key
+can write", the user unticked "Solo lectura" in the browser: tell them, do not
+retry without the flag. Never drop `--read-only` to get past a `403`: ask the
+user instead.
 
 ### Authentication policy (agents: follow exactly)
 
@@ -142,18 +150,21 @@ read) and pass `--account <name>`. **Never guess the account on a mutation.**
 | `ft event-dates list\|create <eventId>` · `update\|delete <eventId> <dateId>` | Dates (sessions) of an event | ADMIN write |
 | `ft ticket-types list\|get\|create\|update\|delete` | Ticket types (`--event-date-id`) | ADMIN write |
 | `ft sales list\|get` | Sales; filters `--status` `--channel` `--event` `--event-date` `--reference` `--buyer` `--from` `--to` | STAFF |
-| `ft sales create` | Create a sale/order — comps & programmatic (`--data <json>`) | ADMIN |
+| `ft sales create` | Create a sale/order — comps & programmatic (`--data <json>`). A comp is free for the attendee, **not for the organizer**: see [Before you write](#before-you-write) | ADMIN |
 | `ft sales cancel <id>` | Cancel (`--data '{"acknowledge_open_payment":true}'` when the payment is still open). Not a refund: refunds are made in the FreeTicket dashboard | ADMIN |
-| `ft sales tickets\|attempts <id>` | The individual tickets/attendees of a sale · its payment attempt history (declines, approvals, refunds: why it did not go through) | STAFF |
+| `ft sales tickets\|attempts <id>` | The individual tickets/attendees of a sale (`voidedAt` set = voided: it does not open the door) · its payment attempt history (declines, approvals, refunds: why it did not go through) | STAFF |
 | `ft tickets access\|checkin\|resend <code>` | Door: read access status · admit (idempotent) · resend QR email | STAFF read / ADMIN resend |
 | `ft tickets reassign <code>` | Move a sold ticket to another date and/or type (`--data '{"eventDateId":"…"}'`, optional `ticketTypeId`, `seatLabel`); charges/refunds no price difference | ADMIN |
 | `ft plans list\|get\|create\|update\|delete` | Membership plans | ADMIN write |
 | `ft plans subscribers <id>` | List a plan's subscribers/members | VIEWER |
 | `ft subscriptions cancel <id>` | Cancel a subscription | ADMIN |
 | `ft discounts list\|create\|update\|delete` | Discount codes / coupons (`--event` `--active`) | ADMIN |
-| `ft webhooks list\|create\|update\|delete` | Webhook endpoints, HMAC-signed delivery (`update` edits url/events/active and keeps the signing secret) | ADMIN |
+| `ft webhooks list\|create\|update\|delete` | Webhook endpoints. **Deliveries are paused platform-wide**: they can be registered, but no event is sent; poll `ft sales list` (`update` edits url/events/active and keeps the signing secret) | ADMIN |
 | `ft venues list\|get\|create\|update\|delete` | Venues | ADMIN write |
+| `ft site get\|update` | The workspace's own site, on its own domain (`update --data` shows what changes and asks first; `config` is replaced whole). Not the FreeTicket page of the workspace | VIEWER read / ADMIN write |
 | `ft staff list\|get\|create\|set-role\|delete` | Workspace staff (`list --workspace-ids <ids>` covers up to 25 workspaces in one call; `set-role --data '{"role":"…"}'`; `delete` revokes access to this workspace only, asks first) | ADMIN |
+| `ft staff get-access <id>` | What the person can do now, plus the `revision` that `set-access` takes | ADMIN |
+| `ft staff set-access <id>` | **Replaces** everything the person can do in the workspace: see [Before you write](#before-you-write) | ADMIN |
 | `ft reports summary` | KPIs (`--period 7d\|30d\|90d\|1y`) | VIEWER |
 | `ft reports by-event\|timeseries\|inventory` | Revenue/tickets by event · over time (`--interval`) · capacity/availability | VIEWER |
 | `ft reports financials` | Per-function P&L: gross, platform fee, facial, payment fee, 4x1000, net to settle (`--event`, `--past`) | ADMIN |
@@ -164,13 +175,14 @@ read) and pass `--account <name>`. **Never guess the account on a mutation.**
 | `ft reports reconciliation` | CFO: cross-check Mercado Pago ↔ sale ↔ Siigo invoice (`--from` `--to`, `--match`, `--provider`) | ADMIN |
 | `ft reports export buyers\|attendees\|subscribers\|reconciliation` | Export to CSV (buyers/attendees take `--event` `--event-date` `--from` `--to` `--status`) | ADMIN |
 | `ft raffles get <slug>` | Raffle or sign-up form definition of an enterprise landing: `kind` (`raffle`\|`form`), `status`, `fields` (choice fields carry `options`), `consents` | service key |
-| `ft api <method> <path>` · `ft api --list [filter]` | **Any** operation of the B2B contract, including the ~150 without a command above. The route is validated against the contract before sending; `-q name=value`, `-H 'Name: value'`, `-d <json\|@file>`; every write asks first (`--yes` in scripts). Prints the JSON body | depends on the operation |
+| `ft api <method> <path>` · `ft api --list [filter]` | **Any** operation of the B2B contract, including the many without a command above. The route is validated against the contract before sending; `-q name=value`, `-H 'Name: value'`, `-d <json\|@file>`; every write asks first (`--yes` in scripts). Prints the JSON body | depends on the operation |
 
 Common flags on all: `--json` (raw output for `jq`), `--workspace <id>` (only
 that workspace), `--account <name>` (only that stored account). Lists also take `--limit <n>` (1–100, default 20),
 `--cursor <id>`, and **`--csv`** (any list → CSV on stdout). Writes take
 **`--data <json>`** (inline JSON or `@file.json`). Destructive commands ask for
-confirmation unless `--yes`: every `delete`, `events cancel`, `api-keys revoke`,
+confirmation unless `--yes`: every `delete`, `events cancel`, `site update`,
+`staff set-access`, `api-keys revoke`,
 and `ft admin workspaces suspend|plan|delete`, `admin tokens revoke`,
 `admin impersonate`.
 
@@ -186,6 +198,36 @@ across workspaces; `ft api` makes exactly one request to one workspace.
 a TTY a destructive command fails immediately instead of prompting — so
 `ft … delete && next-step` never runs `next-step` on an abort. In scripts pass
 `--yes` deliberately, not as a habit.
+
+### Before you write
+
+Five writes do more than their name says. Tell the user before running them.
+
+- **Site** (`ft site update`): `config` is a full replacement, so a field left out
+  is removed or goes back to its default. Start from the current one:
+  `ft site get --json > site.json`, edit, `ft site update --data @site.json`. The
+  command prints every change, including what the body leaves out; show it to the
+  user before passing `--yes`. Without a TTY and without `--yes` it exits 1 and
+  saves nothing. `identity` (bio, socials) is partial. A site that is not active
+  answers `404` and cannot be edited from here.
+- **Staff access** (`ft staff set-access <id>`): whatever the body leaves out is
+  **removed**. Read the current access with `ft staff get-access <id> --json`,
+  send everything that must stay and add its `revision`: `409 ACCESS_CHANGED`
+  means someone changed it in between and nothing was written, so read it again.
+  `accessType: null` means no type describes that access, and sending any of them
+  changes what the person can do: ask the user first. Leaving a field out can
+  also give **more** access: without `validatorEventIds` they validate every
+  event, and without `expiresAt` the access becomes permanent. Values in
+  `references/commands.md`.
+- **Complimentary tickets** (`ft sales create` with `"comp": true`): the attendee
+  pays 0, but the organizer is charged a flat courtesy fee per ticket plus VAT,
+  deducted from the settlement. The response has it in `serviceFee` and `iva`.
+- **Price stages** (`priceStages` on a ticket type): the list replaces all the
+  stages; `[]` means a fixed price and leaving the field out keeps them.
+- **Seated events**: `ft sales create` needs the seat labels in `items[].seats`
+  on numbered ticket types (`409 SEAT_NOT_AVAILABLE` = another sale has it and
+  nothing was created), and the seat map zone, not `capacity`, decides how many
+  tickets a type has.
 
 **Money questions go to `reports financials`, not to arithmetic over `sales`.**
 It returns the authoritative breakdown FreeTicket already computed (the same
@@ -290,16 +332,27 @@ ft tickets reassign TC-ABC123 --data '{"eventDateId":"date_456"}'
 # call off an event: every date goes CANCELLED; sales and tickets stay, no refunds
 ft events cancel evt_123 --yes
 
-# invite staff and assign a role
-ft staff create --data '{"email":"ana@org.com","role":"STAFF"}'
-ft staff set-role usr_123 --data '{"role":"ADMIN"}'
+# invite staff (name and email only), then assign a role
+ft staff create --data '{"name":"Ana","email":"ana@org.com"}' --json
+ft staff set-role usr_123 --data '{"role":"STAFF"}'
+
+# only these sections, until a date (replaces ALL the access they had: read it first)
+ft staff get-access usr_123 --json
+ft staff set-access usr_123 --data '{"accessType":"personalizado","sections":["eventos","ventas"],"expiresAt":"2027-01-31","revision":"<from get-access>"}'
+
+# price stages before the final price (replaces every stage)
+ft ticket-types update tt_123 --data '{"price":80000,"priceStages":[{"name":"Primera etapa","price":50000,"quantity":100},{"name":"Preventa","price":65000,"endsAt":"2027-02-01T05:00:00Z"}]}'
+
+# edit the workspace's own site: shows the changes, then asks
+ft site get --json > site.json
+ft site update --data @site.json
 
 # door access control: check status, then admit (idempotent)
 ft tickets access TC-ABC123 --json
 ft tickets checkin TC-ABC123        # retrying never double-admits
 ft tickets resend TC-ABC123         # resends the confirmation email with the QR
 
-# create a comp (courtesy) sale and list its tickets
+# create a comp (courtesy) sale and list its tickets (the organizer pays a fee)
 ft sales create --data '{"buyer":{"name":"Ana","email":"ana@org.com"},"items":[{"ticketTypeId":"tt_1","quantity":2}],"comp":true}' --json
 ft sales tickets sale_123 --json
 
@@ -307,7 +360,10 @@ ft sales tickets sale_123 --json
 ft discounts create --data '{"code":"VERANO","type":"PERCENT","value":20}'
 ft discounts list --active true --json
 
-# register a signed webhook (save the signingSecret it returns — shown only once)
+# only for one event, once per person
+ft discounts create --data '{"code":"VIP20","type":"PERCENT","value":20,"eventIds":["evt_123"],"maxUsesPerCustomer":1}'
+
+# register a signed webhook (deliveries are paused for now; save the signingSecret it returns — shown only once)
 ft webhooks create --data '{"url":"https://my-app.com/hooks/ft","events":["sale.confirmed"]}' --json
 
 # a plan's subscribers, and cancel a subscription
@@ -315,8 +371,9 @@ ft plans subscribers plan_123 --json
 ft subscriptions cancel sub_123
 
 # revenue by event and a monthly time series
-ft reports by-event --from 2026-06-01 --to 2026-06-30 --json
-ft reports timeseries --interval month --from 2026-01-01 --json
+# (these two take UTC instants with Z; a bare date is a 400)
+ft reports by-event --from 2026-06-01T05:00:00Z --to 2026-07-01T05:00:00Z --json
+ft reports timeseries --interval month --from 2026-01-01T05:00:00Z --json
 ft reports inventory --group-by ticketType --json
 
 # export attendees (one row per ticket) of an event to CSV
@@ -326,11 +383,12 @@ ft reports export attendees --event evt_123 > attendees.csv
 ft admin workspaces suspend ws_123 --yes
 ```
 
-> **`sales create` is not idempotent.** `POST /sales` takes no `Idempotency-Key`
-> (unlike `/public/orders` and check-in), so a blind retry after a network
-> timeout creates a **second real sale or comp**. Before retrying, check whether
-> the first one landed: `ft sales list --buyer <email> --from <today>` or
-> `--reference <ref>`. Tracked upstream as AppFreeticket/free-admin#677.
+> **`ft sales create` is not idempotent.** A blind retry after a network timeout
+> creates a **second real sale or comp**. Before retrying, check whether the
+> first one landed: `ft sales list --buyer <email> --from <today>`. For scripts
+> that retry, the API accepts a key the command does not send:
+> `ft api POST /sales -H 'Idempotency-Key: <unique>' -d @sale.json --yes`
+> returns the first sale instead of issuing another.
 
 ## Delegating to agents
 

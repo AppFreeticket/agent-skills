@@ -16,7 +16,8 @@ contract (`/api/admin`) with its own auth (see the Admin section below).
 | `ft login --account <name>` | Same, stored under `<name>`; an existing account with that name is replaced. |
 | `ft login --key ft_live_…` | CI/headless only: store a backend-issued token instead of the browser flow. |
 | `ft login --workspace <id>` | Pin the new account to one workspace. |
-| `ft whoami` | One account: its user, role and `workspaces[]`. Several: one row per account (account, email, name, workspaces); `--json` = array with `account` on each. |
+| `ft login --read-only` | Ask for a read-only key: the browser approval page comes with "Solo lectura" ticked, and the CLI refuses to save the key (exits 1, nothing stored) unless `/me` reports `scope: read` (approver unticked the box, or `--key` is a write key). A read key gets `403` on every write. |
+| `ft whoami` | One account: its user, role, `scope` (`read`/`write`) and `workspaces[]`. Several: one row per account (account, email, name, scope, workspaces); `--json` = array with `account` on each. |
 | `ft config` | Effective config: `apiUrl`, `activeAccount`, and every stored account with its credential masked (`--json` for scripts). |
 | `ft logout` | Removes the pinned account, or the only one. Several and none pinned → fails; use `--account <name>` or `--all`. |
 | `ft account list` | Stored accounts (`*` = pinned): name, apiUrl, pinned workspace, masked session. Alias `ft accounts`. |
@@ -62,13 +63,14 @@ minimum role; insufficient → `403`.
 | `ft ticket-types get <id>` | — | VIEWER |
 | `ft sales list` | `--status` `--channel` `--event` `--event-date` `--reference` `--buyer` `--from` `--to` `--limit` `--cursor` | STAFF |
 | `ft sales get <id>` | — | STAFF |
-| `ft sales tickets <id>` | — (individual tickets/attendees of a sale) | STAFF |
+| `ft sales tickets <id>` | — (individual tickets/attendees of a sale; `voidedAt` = the organizer voided it: no entry, cannot be undone, and not a refund) | STAFF |
 | `ft sales attempts <id>` | — (payment attempt history, newest first: declines, approvals, refunds) | STAFF |
 | `ft tickets access <code>` | — (access status; does not admit) | STAFF |
 | `ft plans list` · `get <id>` | `--limit` `--cursor` | VIEWER |
 | `ft plans subscribers <id>` | — (subscribers/members of a plan) | VIEWER |
 | `ft discounts list` | `--event` `--active true\|false` `--limit` `--cursor` | ADMIN |
-| `ft webhooks list` | `--limit` `--cursor` | ADMIN |
+| `ft webhooks list` | `--limit` `--cursor` (deliveries are paused platform-wide) | ADMIN |
+| `ft site get` | — (configuration and public identity of the workspace's own site; `404` = no active site) | VIEWER |
 | `ft venues list` · `get <id>` | `--limit` `--cursor` | VIEWER |
 | `ft staff get <id>` | — | ADMIN |
 | `ft staff list` | `--workspace-ids <ids>` (comma-separated, max 25 — one call, rows tagged by workspace) `--limit` `--cursor` | ADMIN |
@@ -80,13 +82,20 @@ minimum role; insufficient → `403`.
 | `ft api-keys list` | `--limit` `--cursor` | VIEWER |
 | `ft reports summary` | `--period 7d\|30d\|90d\|1y` | VIEWER |
 | `ft reports financials` | `--event` `--past`, `--csv` \| `--json` | ADMIN |
-| `ft reports by-event` | `--from` `--to` `--status` | VIEWER |
-| `ft reports timeseries` | `--interval day\|week\|month` (req), `--from` `--to` `--event` | VIEWER |
+| `ft reports by-event` | `--from` `--to` (UTC with `Z`, e.g. `2026-08-01T00:00:00Z`; a bare date is a `400`) `--status` | VIEWER |
+| `ft reports timeseries` | `--interval day\|week\|month` (req), `--from` `--to` (UTC with `Z`) `--event` | VIEWER |
 | `ft reports inventory` | `--event-id` `--event-date-id` `--from` `--to` `--include-drafts` `--group-by ticketType\|date\|event` | VIEWER |
 | `ft reports reconciliation` | `--from` `--to` (req), `--match` `--provider` `--page` `--page-size` | ADMIN |
 | `ft reports export buyers` · `attendees` | `--event` `--event-date` `--from` `--to` `--status`, `--csv` \| `--json` | ADMIN |
 | `ft reports export subscribers` | `--csv` \| `--json` | ADMIN |
 | `ft reports export reconciliation` | `--from` `--to` (req), `--match` `--provider`, `--csv` \| `--json` | ADMIN |
+
+**Paid and complimentary tickets are counted apart.** In `reports summary`,
+`by-event` and `timeseries`, `ticketsSold`, `salesCount` and `revenue` cover paid
+sales only; `courtesyTickets` are the complimentary ones and `ticketsIssued`
+both. In `reports financials` they are `unitsCourtesy`, and `courtesyCost` is
+what they cost the organizer. In `reports export attendees`, `ticketKind` is
+`paid` or `courtesy`, and voided tickets are left out.
 
 `settlements` = what FreeTicket pays the organizer (authoritative, already
 computed): `reference`, `status`, `amount`, `currency`, event/function,
@@ -95,8 +104,9 @@ with `ft settlements document <id>`: it prints a **signed URL valid for 5
 minutes**, not the file (the API answers 302 to private storage).
 
 `reports financials` = one row per function with the full breakdown: `gross`,
-`platformFee`, `facial`, `paymentFee`, `gmf` (4x1000), `net`, plus the linked
-`settlementStatus`/`settlementId`/`settlementAmount`. Use it instead of
+`platformFee`, `facial`, `courtesyCost`, `paymentFee`, `gmf` (4x1000), `net`, plus
+the linked `settlementStatus`/`settlementId`/`settlementAmount`. `net` is a live
+estimate; once there is a settlement, `settlementAmount` is what it pays. Use it instead of
 recomputing margins from `sales list` + payment-provider data — same numbers as
 the Liquidaciones dashboard. `--past` narrows to functions that already happened
 (the settleable ones).
@@ -118,8 +128,8 @@ responses), `status` (`open`/`closed`), `closesAt`, `fields` in form order
 ## Writes
 
 Mutations take a JSON body via `--data` (inline `'{"k":1}'` or `@file.json`).
-Destructive commands (`delete`, `events cancel`, `staff delete`, `api-keys revoke`)
-confirm interactively unless `--yes` (and exit 1 when stdin isn't a TTY, so
+Destructive commands (`delete`, `events cancel`, `site update`, `staff set-access`,
+`api-keys revoke`) confirm interactively unless `--yes` (and exit 1 when stdin isn't a TTY, so
 they're safe in pipelines). The body shape is the request schema of the
 matching endpoint in the OpenAPI contract — when unsure, check the spec, don't guess.
 
@@ -134,25 +144,58 @@ matching endpoint in the OpenAPI contract — when unsure, check the spec, don't
 | `ft event-dates create <eventId>` | `--data` | ADMIN |
 | `ft event-dates update <eventId> <dateId>` | `--data` | ADMIN |
 | `ft event-dates delete <eventId> <dateId>` | `--yes` | ADMIN |
-| `ft ticket-types create\|update <id>\|delete <id>` | `--data` (create/update) | ADMIN |
-| `ft plans create\|update <id>\|delete <id>` | `--data` (create/update) | ADMIN |
+| `ft ticket-types create\|update <id>\|delete <id>` | `--data` (create/update), see [Ticket types](#ticket-types) | ADMIN |
+| `ft plans create\|update <id>\|delete <id>` | `--data` (create/update). Turning on `benefitDiscount` needs `benefitDiscountPct` (1–100); `benefitFreeTicket` needs `benefitFreeTicketQty` (1–50) | ADMIN |
 | `ft venues create\|update <id>\|delete <id>` | `--data` (create/update) | ADMIN |
-| `ft sales create` | `--data` (`{buyer:{name,email,phone?}, items:[{ticketTypeId,quantity}], channel?, comp?, notes?}`) | ADMIN |
+| `ft sales create` | `--data` (`{buyer:{name,email,phone?}, items:[{ticketTypeId,quantity,seats?}], channel?, comp?, notes?}`). `seats` = seat labels, on numbered ticket types. `comp: true`: the attendee pays 0 and the organizer is charged a courtesy fee per ticket + VAT (`serviceFee`, `iva`), deducted from the settlement | ADMIN |
 | `ft sales cancel <id>` | `--data '{"acknowledge_open_payment":true}'` when the payment is still open at the gateway | ADMIN |
 | `ft tickets checkin <code>` | — (idempotent; re-running never double-admits) | STAFF |
 | `ft tickets resend <code>` | — (resends the sale's confirmation email/QR) | ADMIN |
 | `ft tickets reassign <code>` | `--data` (`{eventDateId?, ticketTypeId?, seatLabel?}`); with only `eventDateId` the type is matched by name on the new date (`422` if ambiguous: pass `ticketTypeId`). No price difference charged or refunded | ADMIN |
 | `ft subscriptions cancel <id>` | — (idempotent; keeps the original cancel date) | ADMIN |
-| `ft discounts create` | `--data` (`{code, type PERCENT\|FIXED, value, eventId?, maxUses?, startsAt?, endsAt?}`) | ADMIN |
-| `ft discounts update <id>` | `--data` (`{active?, value?, maxUses?, startsAt?, endsAt?}`) | ADMIN |
+| `ft discounts create` | `--data` (`{code, type PERCENT\|FIXED, value, eventId? \| eventIds?, eventDateIds?, ticketTypeIds?, maxUses?, maxUsesPerCustomer?, untilEventStart?, startsAt?, endsAt?}`). Without events it works in the whole workspace; dates and types need their event too, at least one for each. `PERCENT` goes from 1 to 100 and `endsAt` after `startsAt`, or `422` | ADMIN |
+| `ft discounts update <id>` | `--data` (`{active?, value?, maxUses?, maxUsesPerCustomer?, untilEventStart?, startsAt?, endsAt?}`). The events, dates and types of a code cannot be changed | ADMIN |
 | `ft discounts delete <id>` | `--yes` to skip confirm | ADMIN |
-| `ft webhooks create` | `--data` (`{url, events[], secret?}`) — returns `signingSecret` once | ADMIN |
+| `ft webhooks create` | `--data` (`{url, events[], secret?}`) — returns `signingSecret` once. Nothing is delivered while deliveries are paused | ADMIN |
 | `ft webhooks update <id>` | `--data` (`{url?, events?, active?}`) — keeps the `signingSecret` (delete + create would rotate it) | ADMIN |
 | `ft webhooks delete <id>` | `--yes` to skip confirm | ADMIN |
-| `ft staff create` | `--data` (`{"email","role"}`) | ADMIN |
-| `ft staff set-role <id>` | `--data` (`{"role"}`) | ADMIN |
-| `ft staff delete <id>` | `--yes` to skip confirm. Revokes access to this workspace only; nobody can revoke themselves (`409`). As of API 1.43.0: only a SUPER_ADMIN can revoke a platform admin (global `SUPER_ADMIN`/`ADMIN`/`MINCULTURA`) or an `OWNER`/`ADMIN` of the organization that owns the workspace — anyone else gets `403 TARGET_ROLE_FORBIDDEN` (older APIs answered `403 FORBIDDEN`); a SUPER_ADMIN revoking an `OWNER`/`ADMIN` of the owning organization gets `409 TARGET_IS_ORG_ADMIN` and nothing changes, since they keep access through the organization | ADMIN |
+| `ft site update` | `--data` (`{config?, identity?}`, or the output of `ft site get --json` once edited) `--yes`. Prints each change and asks. `config` is replaced whole; `identity` takes `bio` and `socials`. Changing a read-only field (`domain`, `status`, `identity.name`, `identity.logoUrl`) stops it with nothing saved | ADMIN |
+| `ft staff create` | `--data` (`{"name","email"}`; a `role` here is a `422`: use `set-role` or `set-access` next) | ADMIN |
+| `ft staff set-role <id>` | `--data` (`{"role"}`): `ADMIN` `STAFF` `VIEWER` `MERCH_MANAGER`. An ADMIN can only assign `STAFF` or `VIEWER` | ADMIN |
+| `ft staff get-access <id>` | — (read; returns the current access and its `revision`) | ADMIN |
+| `ft staff set-access <id>` | `--data` `--yes`, see [Staff access](#staff-access). Replaces everything | ADMIN |
+| `ft staff delete <id>` | `--yes` to skip confirm. Revokes access to this workspace only; nobody can revoke themselves (`409`). Only a SUPER_ADMIN can revoke a platform admin (global `SUPER_ADMIN`/`ADMIN`/`MINCULTURA`) or an `OWNER`/`ADMIN` of the organization that owns the workspace — anyone else gets `403 TARGET_ROLE_FORBIDDEN`; a SUPER_ADMIN revoking an `OWNER`/`ADMIN` of the owning organization gets `409 TARGET_IS_ORG_ADMIN` and nothing changes, since they keep access through the organization | ADMIN |
 | `ft content-posts create` | `--data` (`{type TEXT\|IMAGE\|ARTICLE, locked, title?, body?, content?, imageUrl?, eventId?, …}`); ARTICLE needs `title` + Markdown `body` | ADMIN |
+
+### Ticket types
+
+Fields worth knowing beyond `name`, `price`, `capacity` and the sale window:
+
+| Field | Meaning |
+|---|---|
+| `priceStages` | Up to 5 prices **before** the final `price`, in order: `{name, price, endsAt?, quantity?}`, each with a date or a quantity cutoff. `quantity` adds up to `capacity` at most; `endsAt` goes before the event date and after the previous stage's. The list **replaces** all the stages: `[]` = fixed price, absent = keep |
+| `maxPerCustomer` | Cap per buyer across all their orders (6 by default); `maxPerOrder` is per order |
+| `instructions` | Shown to the buyer after paying |
+| `membersOnlyEnabled` + `membersOnlyPlanId` | Only members of that plan can buy. The plan id is only accepted with `membersOnlyEnabled: true` |
+| `imageUrl` · `sortOrder` · `accentColor` | Own image, display order, and one of `#FFD102` `#1EBBB2` `#8505DC` `#E5484D` `#000000` |
+| `capacity` | On a seated event, assigning a new `seatsioCategoryKey` with nothing sold limits it to the seats of that zone: a smaller number is kept, a larger or missing one becomes the number of seats. `warnings[]` with `SEAT_MAP_UNREADABLE` = the map could not be read and `capacity` was not adjusted |
+
+### Staff access
+
+`ft staff set-access <id>` sets everything the person can do in the workspace.
+**Whatever the body leaves out is removed**: read the current access first with
+`ft staff get-access <id>`.
+
+| Field | Values |
+|---|---|
+| `accessType` (required) | `admin` (everything; only a SUPER_ADMIN can grant it) · `validador` (door validation only) · `personalizado` (only the listed `sections`) · `lectura` (statistics of `viewerEventIds`) |
+| `sections` | For `personalizado`: `inicio` `eventos` `validar` `ventas` `membresias` `contenido` `productos` `pagina_web` `comunicacion` `informes` `liquidaciones` `tienda` `perfil` |
+| `validatorEventIds` | Events they can validate; empty = all of the workspace |
+| `viewerEventIds` | Events whose statistics they read, for `lectura` |
+| `expiresAt` | Last day of access, `YYYY-MM-DD`; null = permanent |
+| `revision` | The one `get-access` returned. If the access changed since, `409 ACCESS_CHANGED` and nothing is written |
+
+Nobody can change their own access (`409 SELF_ACCESS`).
 
 ## Service credentials (`ft api-keys …`)
 
@@ -272,7 +315,7 @@ Uniform shape and exit code `1`:
 | `401` | Session missing/invalid/expired | Run `ft login` again — it replaces that account, no duplicate (CI: refresh the token). |
 | `403` | Insufficient role for the endpoint | Log in as a higher-role user. |
 | `404` | Resource outside the active workspace | Check `--workspace` / `--account` / `ft whoami`. |
-| `409` | Conflicts with current state | Read `error.code` (e.g. `ITEM_ALREADY_CHECKED_IN`, `REFUND_IN_PROGRESS`, `ALREADY_HAS_ACCESS`). |
+| `409` | Conflicts with current state | Read `error.code` (e.g. `ITEM_ALREADY_CHECKED_IN`, `SEAT_NOT_AVAILABLE`, `ALREADY_HAS_ACCESS`). |
 | `422` | Validation failed on a write | Read `details[]` (`path: message`) and fix `--data`. |
 | `429` | Rate limited (`signup`, `staff create`, …) | Wait and retry; don't loop. |
 
