@@ -145,7 +145,7 @@ matching endpoint in the OpenAPI contract — when unsure, check the spec, don't
 | `ft event-dates update <eventId> <dateId>` | `--data` | ADMIN |
 | `ft event-dates delete <eventId> <dateId>` | `--yes` | ADMIN |
 | `ft ticket-types create\|update <id>\|delete <id>` | `--data` (create/update), see [Ticket types](#ticket-types) | ADMIN |
-| `ft plans create\|update <id>\|delete <id>` | `--data` (create/update) | ADMIN |
+| `ft plans create\|update <id>\|delete <id>` | `--data` (create/update). Turning on `benefitDiscount` needs `benefitDiscountPct` (1–100); `benefitFreeTicket` needs `benefitFreeTicketQty` (1–50) | ADMIN |
 | `ft venues create\|update <id>\|delete <id>` | `--data` (create/update) | ADMIN |
 | `ft sales create` | `--data` (`{buyer:{name,email,phone?}, items:[{ticketTypeId,quantity,seats?}], channel?, comp?, notes?}`). `seats` = seat labels, on numbered ticket types. `comp: true`: the attendee pays 0 and the organizer is charged a courtesy fee per ticket + VAT (`serviceFee`, `iva`), deducted from the settlement | ADMIN |
 | `ft sales cancel <id>` | `--data '{"acknowledge_open_payment":true}'` when the payment is still open at the gateway | ADMIN |
@@ -153,15 +153,16 @@ matching endpoint in the OpenAPI contract — when unsure, check the spec, don't
 | `ft tickets resend <code>` | — (resends the sale's confirmation email/QR) | ADMIN |
 | `ft tickets reassign <code>` | `--data` (`{eventDateId?, ticketTypeId?, seatLabel?}`); with only `eventDateId` the type is matched by name on the new date (`422` if ambiguous: pass `ticketTypeId`). No price difference charged or refunded | ADMIN |
 | `ft subscriptions cancel <id>` | — (idempotent; keeps the original cancel date) | ADMIN |
-| `ft discounts create` | `--data` (`{code, type PERCENT\|FIXED, value, eventId?, maxUses?, startsAt?, endsAt?}`) | ADMIN |
-| `ft discounts update <id>` | `--data` (`{active?, value?, maxUses?, startsAt?, endsAt?}`) | ADMIN |
+| `ft discounts create` | `--data` (`{code, type PERCENT\|FIXED, value, eventId? \| eventIds?, eventDateIds?, ticketTypeIds?, maxUses?, maxUsesPerCustomer?, untilEventStart?, startsAt?, endsAt?}`). Without events it works in the whole workspace; dates and types need their event too, at least one for each. `PERCENT` goes from 1 to 100 and `endsAt` after `startsAt`, or `422` | ADMIN |
+| `ft discounts update <id>` | `--data` (`{active?, value?, maxUses?, maxUsesPerCustomer?, untilEventStart?, startsAt?, endsAt?}`). The events, dates and types of a code cannot be changed | ADMIN |
 | `ft discounts delete <id>` | `--yes` to skip confirm | ADMIN |
 | `ft webhooks create` | `--data` (`{url, events[], secret?}`) — returns `signingSecret` once. Nothing is delivered while deliveries are paused | ADMIN |
 | `ft webhooks update <id>` | `--data` (`{url?, events?, active?}`) — keeps the `signingSecret` (delete + create would rotate it) | ADMIN |
 | `ft webhooks delete <id>` | `--yes` to skip confirm | ADMIN |
 | `ft site update` | `--data` (`{config?, identity?}`, or the output of `ft site get --json` once edited) `--yes`. Prints each change and asks. `config` is replaced whole; `identity` takes `bio` and `socials`. Changing a read-only field (`domain`, `status`, `identity.name`, `identity.logoUrl`) stops it with nothing saved | ADMIN |
 | `ft staff create` | `--data` (`{"name","email"}`; a `role` here is a `422`: use `set-role` or `set-access` next) | ADMIN |
-| `ft staff set-role <id>` | `--data` (`{"role"}`): `ADMIN` `STAFF` `VIEWER` `MINCULTURA` `MERCH_MANAGER`. An ADMIN can only assign `STAFF` or `VIEWER` | ADMIN |
+| `ft staff set-role <id>` | `--data` (`{"role"}`): `ADMIN` `STAFF` `VIEWER` `MERCH_MANAGER`. An ADMIN can only assign `STAFF` or `VIEWER` | ADMIN |
+| `ft staff get-access <id>` | — (read; returns the current access and its `revision`) | ADMIN |
 | `ft staff set-access <id>` | `--data` `--yes`, see [Staff access](#staff-access). Replaces everything | ADMIN |
 | `ft staff delete <id>` | `--yes` to skip confirm. Revokes access to this workspace only; nobody can revoke themselves (`409`). Only a SUPER_ADMIN can revoke a platform admin (global `SUPER_ADMIN`/`ADMIN`/`MINCULTURA`) or an `OWNER`/`ADMIN` of the organization that owns the workspace — anyone else gets `403 TARGET_ROLE_FORBIDDEN`; a SUPER_ADMIN revoking an `OWNER`/`ADMIN` of the owning organization gets `409 TARGET_IS_ORG_ADMIN` and nothing changes, since they keep access through the organization | ADMIN |
 | `ft content-posts create` | `--data` (`{type TEXT\|IMAGE\|ARTICLE, locked, title?, body?, content?, imageUrl?, eventId?, …}`); ARTICLE needs `title` + Markdown `body` | ADMIN |
@@ -177,13 +178,13 @@ Fields worth knowing beyond `name`, `price`, `capacity` and the sale window:
 | `instructions` | Shown to the buyer after paying |
 | `membersOnlyEnabled` + `membersOnlyPlanId` | Only members of that plan can buy. The plan id is only accepted with `membersOnlyEnabled: true` |
 | `imageUrl` · `sortOrder` · `accentColor` | Own image, display order, and one of `#FFD102` `#1EBBB2` `#8505DC` `#E5484D` `#000000` |
-| `capacity` | On a seated event the seat map zone decides: use its number of seats |
+| `capacity` | On a seated event, assigning a new `seatsioCategoryKey` with nothing sold limits it to the seats of that zone: a smaller number is kept, a larger or missing one becomes the number of seats. `warnings[]` with `SEAT_MAP_UNREADABLE` = the map could not be read and `capacity` was not adjusted |
 
 ### Staff access
 
 `ft staff set-access <id>` sets everything the person can do in the workspace.
-**Whatever the body leaves out is removed**, and the API does not return the
-current access: read it in the dashboard first.
+**Whatever the body leaves out is removed**: read the current access first with
+`ft staff get-access <id>`.
 
 | Field | Values |
 |---|---|
@@ -192,6 +193,7 @@ current access: read it in the dashboard first.
 | `validatorEventIds` | Events they can validate; empty = all of the workspace |
 | `viewerEventIds` | Events whose statistics they read, for `lectura` |
 | `expiresAt` | Last day of access, `YYYY-MM-DD`; null = permanent |
+| `revision` | The one `get-access` returned. If the access changed since, `409 ACCESS_CHANGED` and nothing is written |
 
 Nobody can change their own access (`409 SELF_ACCESS`).
 

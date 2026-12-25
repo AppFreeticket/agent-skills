@@ -9,15 +9,18 @@ file is for.
 
 ## [Unreleased]
 
-Needs `@freeticket/cli` 0.17.0 and the `@freeticket/mcp` release after 0.25.0.
-Contracts B2B 1.92.0 · superadmin 1.11.0 · public 0.13.1.
+Needs `@freeticket/cli` 0.18.0 and `@freeticket/mcp` 0.26.0.
+Contracts B2B 1.99.2 · superadmin 1.12.0 · public 0.13.1.
 
 ### Added
 - **`freeticket-cli`**: `ft site get` and `ft site update`, `ft staff set-access`
   and `ft login --read-only`, with the rule that the agent never drops that flag
   to get past a `403`. A "Before you write" section for the writes that do more
   than their name says.
-- **`freeticket-mcp`**: `site_put` and its two calls; 251 tools.
+- **`freeticket-mcp`**: `site_put` and its two calls; 252 tools.
+- Both: reading a staff member's access before replacing it (`ft staff get-access`,
+  `staff_access_get`) and its `revision`; discount codes limited by event, date,
+  ticket type and person.
 - Both: price stages and the other new ticket type fields, seat labels on
   `sales create`, the fee an organizer pays for complimentary tickets, voided
   tickets, and webhook deliveries being paused.

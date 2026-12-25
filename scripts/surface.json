@@ -1,7 +1,7 @@
 {
   "cli": {
-    "commit": "2e681d602a76d5a8047f2ba0ef006e886d429242",
-    "b2b": "1.92.0",
+    "commit": "ccc80dad8977ebbc8123c6e226541b4510b86879",
+    "b2b": "1.99.2",
     "commands": {
       "login": "--account --key --url --workspace --read-only --json",
       "signup": "--email --name --workspace-name --url --json",
@@ -94,6 +94,7 @@
       "staff create": "--data --workspace --json --account",
       "staff delete": "--yes --workspace --json --account",
       "staff set-role": "--workspace --json --data --account",
+      "staff get-access": "--workspace --json --account",
       "staff set-access": "--workspace --json --data --yes --account",
       "content-videos": "",
       "content-videos list": "--limit --cursor --all --columns --full --workspace --csv --json --raw --account",
@@ -181,7 +182,7 @@
       "admin settlements attach": "--pdf --storage-path --file-name --amount --yes --json",
       "admin settlements send": "--yes --json",
       "admin settlements mark-paid": "--proof --proofs --yes --json",
-      "admin settlements delete": "--yes --json",
+      "admin settlements delete": "--reason --yes --json",
       "admin audit-log": "",
       "admin audit-log list": "--limit --cursor --actor --action --from --to --columns --full --all --csv --json --raw",
       "admin crm": "",
@@ -211,9 +212,9 @@
     }
   },
   "mcp": {
-    "commit": "88dbdd21f17428b00b13a139f2f16db456d253dc",
-    "b2b": "1.92.0",
-    "admin": "1.11.0",
+    "commit": "9103abff106b1eba300f40f1a655eaf53d36796e",
+    "b2b": "1.99.2",
+    "admin": "1.12.0",
     "public": "0.13.1",
     "tools": {
       "public_events_list": "q? city? from? to? page? pageSize? sort?",
@@ -241,6 +242,7 @@
       "venues_list": "limit? cursor? workspace?",
       "venues_get": "id",
       "staff_get": "id",
+      "staff_access_get": "id",
       "staff_list": "limit? cursor? workspace?",
       "reports_summary": "period? workspace?",
       "reports_by_event": "from? to? status? workspace?",
@@ -315,8 +317,8 @@
       "staff_create": "name email",
       "staff_update_role": "id role",
       "staff_delete": "id",
-      "discounts_create": "code type value eventId? maxUses? startsAt? endsAt?",
-      "discounts_update": "id active? value? maxUses? startsAt? endsAt?",
+      "discounts_create": "code type value eventId? eventIds? eventDateIds? ticketTypeIds? maxUses? startsAt? endsAt? maxUsesPerCustomer? untilEventStart?",
+      "discounts_update": "id active? value? maxUses? startsAt? endsAt? maxUsesPerCustomer? untilEventStart?",
       "discounts_delete": "id",
       "webhooks_create": "url events secret?",
       "webhooks_update": "id url? events? active?",
@@ -393,7 +395,7 @@
       "events_viewers_delete": "eventId viewerId",
       "events_validators_add": "eventId name email",
       "staff_resend_invite": "id",
-      "staff_access_set": "id accessType sections? validatorEventIds? viewerEventIds? expiresAt?",
+      "staff_access_set": "id accessType sections? validatorEventIds? viewerEventIds? expiresAt? revision?",
       "merch_products_create": "name description? slug? maxPerOrder maxPerCustomer? membersOnly? sortOrder? options? variants imageUrls?",
       "merch_products_set_status": "id status",
       "merch_products_set_images": "id imageUrls",

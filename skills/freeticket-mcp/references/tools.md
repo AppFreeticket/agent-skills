@@ -1,7 +1,7 @@
-# Tool inventory — `@freeticket/mcp` (release after v0.25.0)
+# Tool inventory — `@freeticket/mcp` v0.26.0
 
-251 tools (public 6 · B2B 174 · buyer 20 · buyer community 17 · superadmin 34).
-Contracts: B2B `1.92.0` · superadmin `1.11.0` · public `0.13.1`. `?` marks an optional argument.
+252 tools (public 6 · B2B 175 · buyer 20 · buyer community 17 · superadmin 34).
+Contracts: B2B `1.99.2` · superadmin `1.12.0` · public `0.13.1`. `?` marks an optional argument.
 **▣** = renders through the MCP Apps view (table or KPI tiles in the host).
 **⚠** = `destructiveHint`: confirm with the human and quote what will be
 affected before calling.
@@ -104,8 +104,8 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | Tool | Arguments | Notes |
 |---|---|---|
 | ▣ `discounts_list` | `event? active? limit? cursor? workspace?` | Lists discount coupons buyers can enter at checkout, with code, type (PERCENT or FIXED), value, uses and validity window (GET /discounts). |
-| `discounts_create` | `code type value eventId? maxUses? startsAt? endsAt?` | Creates a coupon/discount (POST /discounts). |
-| ⚠ `discounts_update` | `id active? value? maxUses? startsAt? endsAt?` | Updates a coupon/discount (PATCH /discounts/{id}). |
+| `discounts_create` | `code type value eventId? eventIds? eventDateIds? ticketTypeIds? maxUsesPerCustomer? untilEventStart? maxUses? startsAt? endsAt?` | Creates a coupon/discount (POST /discounts), for the whole workspace or limited to events, dates or ticket types. |
+| ⚠ `discounts_update` | `id active? value? maxUses? maxUsesPerCustomer? untilEventStart? startsAt? endsAt?` | Updates a coupon/discount (PATCH /discounts/{id}). |
 | ⚠ `discounts_delete` | `id` | Deletes a coupon/discount (DELETE /discounts/{id}). |
 
 ### `event_*`
@@ -268,7 +268,8 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | ⚠ `staff_update_role` | `id role` | Changes the role of a staff member in this workspace, which sets what they can do: ADMIN manages everything (sales, refunds, staff), STAFF validates tickets at the door, VIEWER only reads, MERCH_MANAGER… |
 | ⚠ `staff_delete` | `id` | Revokes a staff member's access to THIS workspace; if it is their home workspace, also ends their live sessions. |
 | `staff_resend_invite` | `id` | Emails a staff member their invitation link again, the same persistent link (POST /staff/{id}/resend-invite); the link itself is never returned. |
-| ⚠ `staff_access_set` | `id accessType sections? validatorEventIds? viewerEventIds? expiresAt?` | REPLACES what a staff member can do in the active workspace (PUT /staff/{id}/access): whatever the body leaves out is removed. No tool returns the current access. |
+| `staff_access_get` | `id` | What a staff member can do in the active workspace now, with the `revision` that `staff_access_set` takes (GET /staff/{id}/access). |
+| ⚠ `staff_access_set` | `id accessType sections? validatorEventIds? viewerEventIds? expiresAt? revision?` | REPLACES what a staff member can do in the active workspace (PUT /staff/{id}/access): whatever the body leaves out is removed. Read it first with `staff_access_get`. |
 
 ### `subscriptions_*`
 

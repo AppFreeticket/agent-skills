@@ -39,8 +39,8 @@ npm install -g @freeticket/cli@latest && ft whoami
 > the CLI is installed globally. Pinning `@latest` matters: a user on an older
 > version (e.g. before the device-flow login) breaks otherwise.
 >
-> This skill documents **`ft` ≥ 0.17.0** (skill revision 2026-12-24, contract
-> B2B 1.92.0 / admin 1.11.0). A
+> This skill documents **`ft` ≥ 0.18.0** (skill revision 2026-12-24, contract
+> B2B 1.99.2 / admin 1.12.0). A
 > globally-installed `ft` that's behind prints an `⚠ Update available` line on
 > *stderr* (checked at most once a day); when you see it, tell the user to run
 > `npm i -g @freeticket/cli@latest`. `npx …@latest` always runs the newest. The
@@ -163,6 +163,7 @@ read) and pass `--account <name>`. **Never guess the account on a mutation.**
 | `ft venues list\|get\|create\|update\|delete` | Venues | ADMIN write |
 | `ft site get\|update` | The workspace's own site, on its own domain (`update --data` shows what changes and asks first; `config` is replaced whole). Not the FreeTicket page of the workspace | VIEWER read / ADMIN write |
 | `ft staff list\|get\|create\|set-role\|delete` | Workspace staff (`list --workspace-ids <ids>` covers up to 25 workspaces in one call; `set-role --data '{"role":"…"}'`; `delete` revokes access to this workspace only, asks first) | ADMIN |
+| `ft staff get-access <id>` | What the person can do now, plus the `revision` that `set-access` takes | ADMIN |
 | `ft staff set-access <id>` | **Replaces** everything the person can do in the workspace: see [Before you write](#before-you-write) | ADMIN |
 | `ft reports summary` | KPIs (`--period 7d\|30d\|90d\|1y`) | VIEWER |
 | `ft reports by-event\|timeseries\|inventory` | Revenue/tickets by event · over time (`--interval`) · capacity/availability | VIEWER |
@@ -210,9 +211,14 @@ Five writes do more than their name says. Tell the user before running them.
   saves nothing. `identity` (bio, socials) is partial. A site that is not active
   answers `404` and cannot be edited from here.
 - **Staff access** (`ft staff set-access <id>`): whatever the body leaves out is
-  **removed**, and no command returns what the person has now (`ft staff get`
-  only gives the role). Ask the user to read it in the dashboard's staff page,
-  then send everything that must stay. Values in `references/commands.md`.
+  **removed**. Read the current access with `ft staff get-access <id> --json`,
+  send everything that must stay and add its `revision`: `409 ACCESS_CHANGED`
+  means someone changed it in between and nothing was written, so read it again.
+  `accessType: null` means no type describes that access, and sending any of them
+  changes what the person can do: ask the user first. Leaving a field out can
+  also give **more** access: without `validatorEventIds` they validate every
+  event, and without `expiresAt` the access becomes permanent. Values in
+  `references/commands.md`.
 - **Complimentary tickets** (`ft sales create` with `"comp": true`): the attendee
   pays 0, but the organizer is charged a flat courtesy fee per ticket plus VAT,
   deducted from the settlement. The response has it in `serviceFee` and `iva`.
@@ -330,8 +336,9 @@ ft events cancel evt_123 --yes
 ft staff create --data '{"name":"Ana","email":"ana@org.com"}' --json
 ft staff set-role usr_123 --data '{"role":"STAFF"}'
 
-# only these sections, until a date (replaces ALL the access they had)
-ft staff set-access usr_123 --data '{"accessType":"personalizado","sections":["eventos","ventas"],"expiresAt":"2027-01-31"}'
+# only these sections, until a date (replaces ALL the access they had: read it first)
+ft staff get-access usr_123 --json
+ft staff set-access usr_123 --data '{"accessType":"personalizado","sections":["eventos","ventas"],"expiresAt":"2027-01-31","revision":"<from get-access>"}'
 
 # price stages before the final price (replaces every stage)
 ft ticket-types update tt_123 --data '{"price":80000,"priceStages":[{"name":"Primera etapa","price":50000,"quantity":100},{"name":"Preventa","price":65000,"endsAt":"2027-02-01T05:00:00Z"}]}'
@@ -352,6 +359,9 @@ ft sales tickets sale_123 --json
 # 20% discount code, then list the active ones
 ft discounts create --data '{"code":"VERANO","type":"PERCENT","value":20}'
 ft discounts list --active true --json
+
+# only for one event, once per person
+ft discounts create --data '{"code":"VIP20","type":"PERCENT","value":20,"eventIds":["evt_123"],"maxUsesPerCustomer":1}'
 
 # register a signed webhook (deliveries are paused for now; save the signingSecret it returns — shown only once)
 ft webhooks create --data '{"url":"https://my-app.com/hooks/ft","events":["sale.confirmed"]}' --json
