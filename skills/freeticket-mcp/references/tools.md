@@ -104,8 +104,8 @@ aggregate across workspaces; rows come back tagged with `workspaceId` /
 | Tool | Arguments | Notes |
 |---|---|---|
 | ▣ `discounts_list` | `event? active? limit? cursor? workspace?` | Lists discount coupons buyers can enter at checkout, with code, type (PERCENT or FIXED), value, uses and validity window (GET /discounts). |
-| `discounts_create` | `code type value eventId? eventIds? eventDateIds? ticketTypeIds? maxUsesPerCustomer? untilEventStart? maxUses? startsAt? endsAt?` | Creates a coupon/discount (POST /discounts), for the whole workspace or limited to events, dates or ticket types. |
-| ⚠ `discounts_update` | `id active? value? maxUses? maxUsesPerCustomer? untilEventStart? startsAt? endsAt?` | Updates a coupon/discount (PATCH /discounts/{id}). |
+| `discounts_create` | `code type value eventId? eventIds? eventDateIds? ticketTypeIds? maxUses? startsAt? endsAt? maxUsesPerCustomer? untilEventStart?` | Creates a coupon/discount (POST /discounts), for the whole workspace or limited to events, dates or ticket types. |
+| ⚠ `discounts_update` | `id active? value? maxUses? startsAt? endsAt? maxUsesPerCustomer? untilEventStart?` | Updates a coupon/discount (PATCH /discounts/{id}). |
 | ⚠ `discounts_delete` | `id` | Deletes a coupon/discount (DELETE /discounts/{id}). |
 
 ### `event_*`
